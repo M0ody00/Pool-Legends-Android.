@@ -41,6 +41,7 @@ PY
   godot --headless --path native --export-release Android "$U" 2>&1 | tee "/tmp/godot-export-$variant.log"
   test -s "$U"
   if grep -E 'SCRIPT ERROR|Parse Error|Failed to export' "/tmp/godot-export-$variant.log"; then exit 1; fi
+  python3 native/fix_providers.py "$U"
   "$BT/zipalign" -P 16 -f 4 "$U" "$A"
   "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$A"
   rm "$U" "$A"
