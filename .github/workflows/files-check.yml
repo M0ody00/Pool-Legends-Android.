@@ -23,6 +23,6 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
-          target: default
+          target: google_apis
           disable-animations: true
           script: python3 tools/files_install.py
