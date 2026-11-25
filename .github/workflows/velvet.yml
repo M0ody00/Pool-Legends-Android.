@@ -17,7 +17,15 @@ jobs:
           java-version: '17'
       - name: Ensure Android build tools
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.1" "platform-tools"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then MANAGER="$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"; fi
+          test -x "$MANAGER"
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ] || [ ! -x "$SDK/build-tools/35.0.1/aapt2" ]; then
+            (yes || true) | "$MANAGER" --sdk_root="$SDK" --licenses
+            "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools"
+          fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
       - name: Test engine and compile sign verify pure Java APK
         env:
           OWNER_KEYSTORE_BASE64: ${{ secrets.VELVET_KEYSTORE_BASE64 }}
