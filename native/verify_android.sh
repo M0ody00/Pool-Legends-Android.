@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK="build/Pool-Legends-Universal-V2.0.3.apk"
-PKG="com.ahmednasr.poollegends.compat203"
+APK="build/Pool-Legends-Universal-V2.0.4.apk"
+PKG="com.ahmednasr.poollegends.compat204"
 LOG="/tmp/pool-device-api-$(adb shell getprop ro.build.version.sdk | tr -d '\r').log"
 adb wait-for-device
 adb logcat -c

@@ -1,7 +1,7 @@
 name: Build Godot Native APK
 on:
   push:
-    branches: [device-test/android-compat-203]
+    branches: [device-test/provider-fix-204]
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,7 +79,7 @@ jobs:
         run: bash native/build_apks.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-V2.0.3-Candidate
+          name: Pool-Legends-V2.0.4-Candidate
           path: build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -110,10 +110,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          sudo chmod a+rw /dev/kvm
           test -r /dev/kvm
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-V2.0.3-Candidate
+          name: Pool-Legends-V2.0.4-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - name: Install and launch exact APK
@@ -146,12 +148,30 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-V2.0.3-Candidate
+          name: Pool-Legends-V2.0.4-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-V2.0.3-Verified
+          name: Pool-Legends-V2.0.4-Verified
           path: build/
           if-no-files-found: error
 
+
+  device-download:
+    needs: verified
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Pool-Legends-V2.0.4-Verified
+          path: build
+      - name: Deliver the exact verified device trial
+        working-directory: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create device-trial-2.0.4 Pool-Legends-Universal-V2.0.4.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Pool Legends Compat 2.0.4" --notes "Private device trial with distinct content provider authorities. Universal package tested on Android 10 and 11 x86_64 emulators."

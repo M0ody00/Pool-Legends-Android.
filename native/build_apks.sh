@@ -37,10 +37,11 @@ Path('native/export_presets.cfg').write_text(s)
 PY
   U="$RUNNER_TEMP/pool-$variant-unsigned.apk"
   A="$RUNNER_TEMP/pool-$variant-aligned.apk"
-  APK="build/Pool-Legends-$variant-V2.0.3.apk"
+  APK="build/Pool-Legends-$variant-V2.0.4.apk"
   godot --headless --path native --export-release Android "$U" 2>&1 | tee "/tmp/godot-export-$variant.log"
   test -s "$U"
   if grep -E 'SCRIPT ERROR|Parse Error|Failed to export' "/tmp/godot-export-$variant.log"; then exit 1; fi
+  python3 native/fix_providers.py "$U"
   "$BT/zipalign" -P 16 -f 4 "$U" "$A"
   "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$A"
   rm "$U" "$A"
@@ -48,7 +49,7 @@ PY
   "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 24 --max-sdk-version 35 "$APK" | tee "/tmp/pool-signature-$variant.log"
   "$BT/apksigner" verify --min-sdk-version 29 --max-sdk-version 30 "$APK"
   "$BT/aapt" dump badging "$APK" > "/tmp/pool-manifest-$variant.log"
-  grep -q "package: name='com.ahmednasr.poollegends.compat203'" "/tmp/pool-manifest-$variant.log"
+  grep -q "package: name='com.ahmednasr.poollegends.compat204'" "/tmp/pool-manifest-$variant.log"
   grep -q "^sdkVersion:'24'" "/tmp/pool-manifest-$variant.log"
   "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > "/tmp/pool-manifest-tree-$variant.log"
   python3 native/check_launcher.py "/tmp/pool-manifest-tree-$variant.log"

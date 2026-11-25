@@ -23,8 +23,12 @@ def quoted(s):
     m = re.search(r'="([^"]+)"',s)
     return m.group(1) if m else ""
 def normalize(name):
-    pkg="com.ahmednasr.poollegends.compat203"
+    pkg="com.ahmednasr.poollegends.compat204"
     return pkg+name if name.startswith(".") else (pkg+"."+name if "." not in name else name)
+providers = {quoted(attr(n, "name")): quoted(attr(n, "authorities")) for n in elements if n["tag"] == "provider"}
+assert providers["androidx.core.content.FileProvider"] == "com.ahmednasr.poollegends.compat204.fileprovider", providers
+assert providers["androidx.startup.InitializationProvider"] == "com.ahmednasr.poollegends.compat204.androidx-startup", providers
+assert len(set(providers.values())) == len(providers), providers
 activities={normalize(quoted(attr(n,"name"))) for n in elements if n["tag"]=="activity"}
 for node in elements:
     if node["tag"] not in ("activity","activity-alias"): continue
