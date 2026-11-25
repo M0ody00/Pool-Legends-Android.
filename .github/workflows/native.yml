@@ -8,7 +8,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -66,41 +66,17 @@ jobs:
           if grep -E 'SCRIPT ERROR|Assertion failed' /tmp/godot-tests.log; then exit 1; fi
           godot --headless --path native --quit-after 90 2>&1 | tee /tmp/godot-smoke.log
           if grep -E 'SCRIPT ERROR|Parse Error' /tmp/godot-smoke.log; then exit 1; fi
-      - name: Export optimized native Android APK
-        run: |
-          set -euo pipefail
-          mkdir -p build
-          godot --headless --path native --export-release Android "$PWD/build/unsigned.apk" 2>&1 | tee /tmp/godot-export.log
-          test -s build/unsigned.apk
-          if grep -E 'SCRIPT ERROR|Parse Error|Failed to export' /tmp/godot-export.log; then exit 1; fi
-      - name: Align sign and validate Android package
+      - name: Export sign and inspect universal ARM64 and ARM32 APKs
         shell: bash
-        run: |
-          set -euo pipefail
-          BT="$ANDROID_HOME/build-tools/35.0.1"
-          APK=build/Pool-Legends-Owner-V2.0.1.apk
-          "$BT/zipalign" -P 16 -f 4 build/unsigned.apk build/aligned.apk
-          "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" build/aligned.apk
-          rm build/unsigned.apk build/aligned.apk
-          "$BT/zipalign" -c -P 16 4 "$APK"
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/pool-signature.log
-          "$BT/aapt" dump badging "$APK" | tee /tmp/pool-manifest.log
-          grep -q "package: name='com.ahmednasr.poollegends.owner'" /tmp/pool-manifest.log
-          MIN=$(sed -n "s/^sdkVersion:'\([0-9]*\)'/\1/p" /tmp/pool-manifest.log)
-          test -n "$MIN"
-          test "$MIN" -le 29
-          # Godot 4.6 uses an activity-alias; legacy aapt badging omits it.
-          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pool-manifest-tree.log
-          python3 native/check_launcher.py /tmp/pool-manifest-tree.log
-          unzip -tq "$APK"
-          unzip -l "$APK" > /tmp/apk-contents.txt
-          for ABI in arm64-v8a armeabi-v7a x86_64; do
-            grep -q "lib/$ABI/libgodot_android.so" /tmp/apk-contents.txt
-          done
-          (cd build && sha256sum Pool-Legends-Owner-V2.0.1.apk > Pool-Legends-Owner-V2.0.1.apk.sha256)
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.POOL_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.POOL_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.POOL_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.POOL_KEY_PASSWORD }}
+        run: bash native/build_apks.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-Owner-V2.0.1-Candidate
+          name: Pool-Legends-V2.0.2-Candidate
           path: build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -134,9 +110,9 @@ jobs:
           test -r /dev/kvm
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-Owner-V2.0.1-Candidate
+          name: Pool-Legends-V2.0.2-Candidate
           path: build
-      - run: cd build && sha256sum -c Pool-Legends-Owner-V2.0.1.apk.sha256
+      - run: cd build && sha256sum -c SHA256SUMS.txt
       - name: Install and launch exact APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -167,11 +143,30 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-Owner-V2.0.1-Candidate
+          name: Pool-Legends-V2.0.2-Candidate
           path: build
-      - run: cd build && sha256sum -c Pool-Legends-Owner-V2.0.1.apk.sha256
+      - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-Owner-V2.0.1-Verified
+          name: Pool-Legends-V2.0.2-Verified
           path: build/
           if-no-files-found: error
+
+  direct-download:
+    needs: verified
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Pool-Legends-V2.0.2-Verified
+          path: build
+      - run: cd build && sha256sum -c SHA256SUMS.txt
+      - name: Publish private prerelease with raw APK downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="pool-v2.0.2-${GITHUB_RUN_ID}"
+          gh release create "$TAG" build/*.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Pool Legends 2.0.2 compatibility alpha" --prerelease --notes "Private test build. Universal APK tested on Android 10 and 11 x86_64 emulators. ARM variants passed package and signature verification; physical device validation remains pending. Install ARM64 first."

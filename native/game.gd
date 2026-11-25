@@ -113,6 +113,7 @@ func reset_game() -> void:
 	moving = false
 	ball_in_hand = false
 	break_shot = true
+	spin_panel = false
 	first_hit = -1
 	sunk.clear()
 	winner = -1
@@ -452,6 +453,8 @@ func draw_cue(a: Vector2,b: Vector2,id: int,width: float=10.0) -> void:
 	draw_line(a,b,Color("#101312"),width+4,true)
 	draw_line(a,half,Color("#e1c798"),width*0.65,true)
 	draw_line(half,b,col,width,true)
+	draw_line(half+Vector2(0,-width*0.16),b+Vector2(0,-width*0.16),col.lightened(0.30),width*0.22,true)
+	draw_line(a+Vector2(0,-width*0.10),half+Vector2(0,-width*0.10),Color("#f4e1b5"),width*0.17,true)
 	for i in range(1,id%8+2):
 		var mark = half.lerp(b,float(i)/float(id%8+3))
 		draw_line(mark,mark.lerp(b,0.025),Color("#dbbf83"),width+0.7,true)
@@ -469,6 +472,19 @@ func draw_table() -> void:
 		draw_rect(Rect2(140+inset,140+inset,1000-inset*2,504-inset*2),wood.lightened(0.12-float(k)*0.015),false,1.0)
 	draw_rect(Rect2(L-10,T-10,W+20,H+20),felt.darkened(0.52))
 	draw_rect(Rect2(L,T,W,H),felt)
+	# Fine woven cloth pattern, without texture downloads.
+	for k in range(1,46):
+		var yy: float = T+float(k)*H/46.0
+		draw_line(Vector2(L+2,yy),Vector2(L+W-2,yy),Color(1,1,1,0.018),1.0)
+	for k in range(1,94):
+		var xx: float = L+float(k)*W/94.0
+		draw_line(Vector2(xx,T+2),Vector2(xx,T+H-2),Color(0,0,0,0.018),1.0)
+	# Rubber cushion highlights and polished wood inlays.
+	for seg in [Vector2(L+34,630),Vector2(650,L+W-34)]:
+		for yy in [T-7.0,T+H+7.0]:
+			draw_line(Vector2(seg.x,yy),Vector2(seg.y,yy),felt.lightened(0.18),5.0,true)
+	for xx in [L-8.0,L+W+8.0]:
+		draw_line(Vector2(xx,T+34),Vector2(xx,T+H-34),felt.lightened(0.18),5.0,true)
 	for k in range(12):
 		var d: float = float(k)*9.0
 		draw_rect(Rect2(L+d,T+d,W-2*d,H-2*d),felt.lightened(0.008*float(k)),false,1.0)
@@ -490,7 +506,10 @@ func draw_ball(b: Ball) -> void:
 	var color = Color(BALL_COLORS[b.id if b.id <= 8 else b.id-8])
 	draw_circle(p+Vector2(3,5),R+2,Color(0,0,0,0.34),true,-1,true)
 	draw_circle(p,R,color.darkened(0.32),true,-1,true)
-	draw_circle(p-Vector2(0.6,1.0),R-1.0,Color("#f4e9d3") if b.id>8 else color,true,-1,true)
+	var base: Color = Color("#f4e9d3") if b.id>8 else color
+	for layer in range(8):
+		var ratio: float = float(layer)/8.0
+		draw_circle(p-Vector2(2.8,3.3)*ratio,R-1.0-float(layer)*1.4,base.darkened(0.16*(1.0-ratio)).lightened(0.15*ratio),true,-1,true)
 	if b.id>8:
 		var polygon = PackedVector2Array()
 		for i in range(13):

@@ -23,7 +23,7 @@ def quoted(s):
     m = re.search(r'="([^"]+)"',s)
     return m.group(1) if m else ""
 def normalize(name):
-    pkg="com.ahmednasr.poollegends.owner"
+    pkg="com.ahmednasr.poollegends.classic"
     return pkg+name if name.startswith(".") else (pkg+"."+name if "." not in name else name)
 activities={normalize(quoted(attr(n,"name"))) for n in elements if n["tag"]=="activity"}
 for node in elements:
