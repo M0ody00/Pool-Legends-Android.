@@ -95,16 +95,18 @@ func reset_game() -> void:
 	balls.append(Ball.new(0,Vector2(405,392)))
 	var rack: Array[int] = [1,10,3,12,8,5,6,14,2,9,15,4,11,7,13]
 	if game_mode == 9:
-		rack = [1,2,3,4,9,5,6,7,8]
+		rack.assign([1,2,3,4,9,5,6,7,8])
 	var idx: int = 0
-	var rows: Array[int] = [1,2,3,4,5] if game_mode == 8 else [1,2,3,2,1]
+	var rows: Array[int] = [1,2,3,4,5]
+	if game_mode == 9:
+		rows.assign([1,2,3,2,1])
 	for col in range(rows.size()):
 		for row in range(rows[col]):
 			var pos = Vector2(810.0 + float(col) * 27.2,392.0 + (float(row)-(float(rows[col])-1.0)*0.5)*31.0)
 			balls.append(Ball.new(rack[idx],pos))
 			idx += 1
 	turn = 0
-	groups = [0,0]
+	groups.assign([0,0])
 	aim = Vector2.RIGHT
 	power = 0.64
 	spin = Vector2.ZERO
@@ -285,7 +287,7 @@ func finish_shot() -> void:
 			return
 	var own: bool = false
 	for n in sunk:
-		if n <= 0 or n == 8: continue
+		if n <= 0 or (game_mode == 8 and n == 8): continue
 		if game_mode == 9: own = true
 		elif not foul and not break_shot:
 			if groups[turn] == 0:
