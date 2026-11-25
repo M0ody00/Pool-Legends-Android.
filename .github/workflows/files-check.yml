@@ -1,0 +1,28 @@
+name: Check installation from Android Files
+on:
+  push:
+    branches: [test/pool-room-files-installer]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pool-room
+          github-token: ${{ github.token }}
+          run-id: 45664911637
+          path: verified
+      - run: |
+          cd verified && sha256sum -c SHA256SUMS
+          sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: python3 tools/files_install.py

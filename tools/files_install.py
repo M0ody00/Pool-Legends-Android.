@@ -34,9 +34,11 @@ else: raise RuntimeError("Could not open APK in Files")
 confirmed=False
 for _ in range(15):
     time.sleep(1)
-    if adb("shell","pm","path","eg.ahmednasr.poolroom").startswith("package:"):break
+    if adb("shell","pm","path","eg.ahmednasr.poolroom",check=False).startswith("package:"):break
     if press({"install"}): confirmed=True
-    else: press({"continue","allow","just once","package installer","settings","allow from this source","ok"})
+    elif press({"allow from this source"}):
+        adb("shell","input","keyevent","KEYCODE_BACK")
+    else: press({"continue","allow","just once","package installer","settings","ok"})
 else: raise RuntimeError("Package installer did not finish")
 assert confirmed, "Missing install confirmation"
 print("FILES_INSTALL_CONFIRMED",flush=True)
