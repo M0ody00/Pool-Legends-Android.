@@ -1,0 +1,103 @@
+name: Velvet Cue Tour clean native Android build
+on:
+  push:
+    branches: [velvet-cue-tour]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ensure Android build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.1" "platform-tools"
+      - name: Test engine and compile sign verify pure Java APK
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.VELVET_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.VELVET_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.VELVET_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.VELVET_KEY_PASSWORD }}
+        run: bash tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Velvet-Cue-Tour-1.0.0-Candidate
+          path: build/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Velvet-Build-Logs
+          path: /tmp/vct-*.log
+          if-no-files-found: ignore
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 30, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated emulator runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost
+          sudo apt-get clean
+          df -h /
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm
+      - uses: actions/download-artifact@v4
+        with:
+          name: Velvet-Cue-Tour-1.0.0-Candidate
+          path: build
+      - run: cd build && sha256sum -c SHA256SUMS.txt
+      - name: Install launch interact and update
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          disk-size: 2048M
+          ram-size: 2048M
+          cores: 2
+          emulator-boot-timeout: 300
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -partition-size 2048 -no-metrics
+          disable-animations: true
+          script: bash tools/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Velvet-Android-${{ matrix.api }}-Evidence
+          path: |
+            /tmp/vct-*.log
+            /tmp/vct-*.png
+          if-no-files-found: ignore
+  release:
+    needs: [build, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Velvet-Cue-Tour-1.0.0-Candidate
+          path: build
+      - run: cd build && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Velvet-Cue-Tour-1.0.0-Verified
+          path: build/
+      - name: Publish private alpha release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "velvet-alpha-${GITHUB_RUN_ID}" build/*.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Velvet Cue Tour 1.0.0 Alpha" --prerelease --notes "Fresh native Java APK; no CPU-specific libraries. Tested on Android 10, 11 and 15 emulators. Physical OPPO/EMUI testing still required. Independent assets; no affiliation with Geewa. Test signing unless owner secrets configured."
