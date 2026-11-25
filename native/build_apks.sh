@@ -6,7 +6,10 @@ KS="$HOME/.android/debug.keystore"
 STORE=android
 ALIAS=androiddebugkey
 KEY=android
-if [[ -n "${OWNER_KEYSTORE_BASE64:-}" ]]; then
+owner_signed=false
+if [[ -n "${OWNER_KEYSTORE_BASE64:-}${OWNER_STORE_PASSWORD:-}${OWNER_KEY_ALIAS:-}${OWNER_KEY_PASSWORD:-}" ]]; then
+  test -n "${OWNER_KEYSTORE_BASE64:-}"
+  owner_signed=true
   test -n "${OWNER_STORE_PASSWORD:-}"
   test -n "${OWNER_KEY_ALIAS:-}"
   test -n "${OWNER_KEY_PASSWORD:-}"
@@ -18,7 +21,7 @@ if [[ -n "${OWNER_KEYSTORE_BASE64:-}" ]]; then
   KEY="$OWNER_KEY_PASSWORD"
   trap 'rm -f "$KS"' EXIT
 else
-  echo 'Using temporary debug test signing key. Future builds may require uninstall before upgrade.'
+  echo 'Using an ephemeral key for CI tests only. Release publishing is disabled.'
 fi
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
 cp native/export_presets.cfg "$RUNNER_TEMP/pool-preset.cfg"
@@ -63,3 +66,6 @@ PY
 done
 cp "$RUNNER_TEMP/pool-preset.cfg" native/export_presets.cfg
 (cd build && sha256sum *.apk > SHA256SUMS.txt)
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "owner_signed=$owner_signed" >> "$GITHUB_OUTPUT"
+fi
