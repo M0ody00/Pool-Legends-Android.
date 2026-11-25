@@ -1,0 +1,26 @@
+name: Deliver verified private device trial
+on:
+  push:
+    branches: [delivery/verified-203]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45657459448
+          artifact-ids: 15044645176
+          merge-multiple: true
+          path: build
+      - name: Check bytes and attach the universal APK
+        working-directory: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS.txt
+          gh release create device-trial-2.0.3 Pool-Legends-Universal-V2.0.3.apk --repo "$GITHUB_REPOSITORY" --target 093adcaba093c4206b57a2ffbb410d67f93fdbf8 --prerelease --latest=false --title "Pool Legends Compat 2.0.3 — private device trial" --notes "Exact universal test APK from verified run 45657459448. Test signature. For device trials only."
