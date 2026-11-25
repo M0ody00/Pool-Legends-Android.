@@ -27,19 +27,31 @@ adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE
 for pkg in ["com.android.documentsui","com.google.android.documentsui","com.android.providers.downloads.ui"]:
     adb("shell","appops","set",pkg,"REQUEST_INSTALL_PACKAGES","allow",check=False)
 print(adb("shell","am","start","-a","android.intent.action.VIEW","-d","content://com.android.externalstorage.documents/document/primary%3ADownload","-t","vnd.android.document/directory"),flush=True)
-for _ in range(8):
-    time.sleep(1)
-    if press({"pool-room-1.0.apk","pool-room-1.0"}):break
-else: raise RuntimeError("Could not open APK in Files")
+def visible():
+    nodes=screen()
+    return [n.get("text") for n in nodes.iter("node") if n.get("text")]
+
 confirmed=False
-for _ in range(15):
-    time.sleep(1)
+for attempt in range(16):
+    time.sleep(1.2)
     if adb("shell","pm","path","eg.ahmednasr.poolroom",check=False).startswith("package:"):break
-    if press({"install"}): confirmed=True
-    elif press({"allow from this source"}):
+    words=visible()
+    print("State:",words,flush=True)
+    labels={w.lower() for w in words}
+    if "install" in labels:
+        confirmed=press({"install"}) or confirmed
+    elif "settings" in labels:
+        press({"settings"})
+    elif "allow from this source" in labels:
+        press({"allow from this source"})
         adb("shell","input","keyevent","KEYCODE_BACK")
-    else: press({"continue","allow","just once","package installer","settings","ok"})
-else: raise RuntimeError("Package installer did not finish")
-assert confirmed, "Missing install confirmation"
-print("FILES_INSTALL_CONFIRMED",flush=True)
+    elif "pool-room-1.0.apk" in labels and attempt<4:
+        press({"pool-room-1.0.apk"})
+    elif "pool-room-1.0.apk" in labels:
+        print(adb("shell","am","start","--grant-read-uri-permission","-a","android.intent.action.VIEW","-d","content://com.android.externalstorage.documents/document/primary%3ADownload%2FPool-Room-1.0.apk","-t","application/vnd.android.package-archive",check=False),flush=True)
+    elif "continue" in labels: press({"continue"})
+    elif "ok" in labels: raise RuntimeError("Installer reported: "+str(words))
+else: raise RuntimeError("Package installation incomplete")
+assert confirmed
+print("GUI_INSTALL_CONFIRMED",flush=True)
 print(adb("shell","am","start","-W","-n","eg.ahmednasr.poolroom/eg.ahmednasr.pool.TableActivity"))
