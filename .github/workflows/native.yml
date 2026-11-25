@@ -88,7 +88,9 @@ jobs:
           MIN=$(sed -n "s/^sdkVersion:'\([0-9]*\)'/\1/p" /tmp/pool-manifest.log)
           test -n "$MIN"
           test "$MIN" -le 29
-          grep -q "^launchable-activity:" /tmp/pool-manifest.log
+          # Godot 4.6 uses an activity-alias; legacy aapt badging omits it.
+          "$BT/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/pool-manifest-tree.log
+          python3 native/check_launcher.py /tmp/pool-manifest-tree.log
           unzip -tq "$APK"
           unzip -l "$APK" > /tmp/apk-contents.txt
           for ABI in arm64-v8a armeabi-v7a x86_64; do
