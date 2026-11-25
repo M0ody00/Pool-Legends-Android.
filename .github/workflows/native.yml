@@ -1,7 +1,7 @@
 name: Build Godot Native APK
 on:
   push:
-    branches: [native-v2]
+    branches: [device-test/android-compat-203]
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,7 +79,7 @@ jobs:
         run: bash native/build_apks.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-V2.0.2-Candidate
+          name: Pool-Legends-V2.0.3-Candidate
           path: build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -113,7 +113,7 @@ jobs:
           test -r /dev/kvm
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-V2.0.2-Candidate
+          name: Pool-Legends-V2.0.3-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - name: Install and launch exact APK
@@ -146,31 +146,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Pool-Legends-V2.0.2-Candidate
+          name: Pool-Legends-V2.0.3-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Pool-Legends-V2.0.2-Verified
+          name: Pool-Legends-V2.0.3-Verified
           path: build/
           if-no-files-found: error
 
-  direct-download:
-    needs: [native, verified]
-    if: needs.native.outputs.owner_signed == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: Pool-Legends-V2.0.2-Verified
-          path: build
-      - run: cd build && sha256sum -c SHA256SUMS.txt
-      - name: Publish private prerelease with raw APK downloads
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="pool-v2.0.2-${GITHUB_RUN_ID}"
-          gh release create "$TAG" build/*.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Pool Legends 2.0.2 compatibility alpha" --prerelease --notes "Private test build. Universal APK tested on Android 10 and 11 x86_64 emulators. ARM variants passed package and signature verification; physical device validation remains pending. Use the Universal APK on devices with unknown Android userspace ABI."
