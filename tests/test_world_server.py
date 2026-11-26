@@ -41,4 +41,16 @@ assert post(op='cloudLoad',accountToken=alice['accountToken'])['blob']==blob
 assert post(op='cloudLoad',accountToken=bob['accountToken'])['blob']==''
 assert post(op='ranking')['row0'].startswith('1 | ')
 assert post(op='league')['week']
+assert post(op='watch',room=a['room'])['ok']=='0'
+assert post(op='spectators',room=a['room'],token=b['token'],enabled=1)['ok']=='0'
+assert post(op='spectators',room=a['room'],token=a['token'],enabled=1)['ok']=='1'
+watch=post(op='watch',room=a['room'])
+assert watch['ok']=='1' and watch['seat']=='-1' and 'token' not in watch and watch['state']==s['state']
+assert post(op='chat',room=a['room'],token=a['token'],id=1)['chat']=='P1: Nice shot'
+assert post(op='chat',room=a['room'],token=a['token'],id=2)['ok']=='0'
+assert post(op='chat',room=a['room'],token=b['token'],id=999)['ok']=='0'
+assert post(op='report',room=a['room'],token=b['token'],reason='suspected-cheating')['ok']=='1'
+assert post(op='clan',accountToken=alice['accountToken'],name='Cue Masters')['clan']=='Cue Masters'
+assert post(op='clans')['row0'].startswith('1 | Cue Masters')
+assert post(op='clan',accountToken='bad',name='Fake')['ok']=='0'
 print('WORLD_SERVER_PROTOCOL_PASSED')
