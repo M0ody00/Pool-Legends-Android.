@@ -4,7 +4,7 @@ APK=build/Classic-Cue-Tour-World-3.0.0.apk
 PKG=com.ahmednasr.cuetour.world
 adb wait-for-device
 adb logcat -c
-cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
+cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
 trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -200,21 +200,32 @@ WORLD_PID=$!
 adb reverse tcp:18081 tcp:18081
 for i in $(seq 1 40); do if grep -q WORLD_SERVER_READY /tmp/vct-world-ui-server.log; then break; fi; sleep .25; done
 grep -q WORLD_SERVER_READY /tmp/vct-world-ui-server.log
-native_tap(){
- local kind="$1" wanted="$2" point
- for k in $(seq 1 5); do
-  adb shell uiautomator dump /sdcard/vct-ui.xml >/dev/null 2>&1 || true
-  adb exec-out cat /sdcard/vct-ui.xml > /tmp/vct-ui.xml 2>/dev/null || true
-  point=$(python3 - "$kind" "$wanted" <<'PY'
+# Suppress only the disposable emulator's soft keyboard while testing a hardware
+# keyboard entry. The application independently disallows fullscreen extract mode.
+adb shell settings put secure show_ime_with_hard_keyboard 0
+dump_native(){
+ adb shell rm -f /sdcard/vct-ui.xml >/dev/null 2>&1 || true
+ adb shell uiautomator dump /sdcard/vct-ui.xml >/dev/null 2>&1 || return 1
+ adb exec-out cat /sdcard/vct-ui.xml > /tmp/vct-ui.xml || return 1
+}
+native_point(){
+ python3 - "$1" "$2" <<'PY'
 import sys,xml.etree.ElementTree as ET,re
 try:
  for n in ET.parse('/tmp/vct-ui.xml').iter('node'):
-  if n.attrib.get(sys.argv[1],'').upper()==sys.argv[2].upper():
-   x,y,X,Y=map(int,re.findall(r'\d+',n.attrib['bounds']));print((x+X)//2,(y+Y)//2);break
+  if n.attrib.get(sys.argv[1],'').upper()==sys.argv[2].upper() and n.attrib.get('enabled')=='true':
+   x,y,X,Y=map(int,re.findall(r'\d+',n.attrib['bounds']))
+   if X>x and Y>y: print((x+X)//2,(y+Y)//2);break
 except Exception: pass
 PY
-)
-  if [[ -n "$point" ]]; then adb shell input tap $point; return 0; fi
+}
+native_tap(){
+ local kind="$1" wanted="$2" point
+ for k in $(seq 1 6); do
+  if dump_native; then
+   point=$(native_point "$kind" "$wanted")
+   if [[ -n "$point" ]]; then adb shell input tap $point; return 0; fi
+  fi
   sleep 1
  done
  echo "Native control not found: $wanted"; return 1
@@ -224,7 +235,23 @@ change_state 1115 45 VCT_SCREEN 9 13
 tap 600 205
 native_tap class android.widget.EditText
 adb shell input text 'http://127.0.0.1:18081'
-native_tap text SAVE
+sleep 1
+# Assert the real editor contains the exact intended URL, not a keyboard suggestion.
+dump_native
+cp /tmp/vct-ui.xml /tmp/vct-url-entry.log
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+nodes=list(ET.parse('/tmp/vct-ui.xml').iter('node'))
+assert any(n.attrib.get('class')=='android.widget.EditText' and n.attrib.get('text')=='http://127.0.0.1:18081' for n in nodes), 'URL editor did not contain exact intended address'
+PY
+# Use the real editor's DONE action; if hardware Enter doesn't invoke it, click the
+# dialog's actual SAVE button only after the IME is dismissed.
+adb shell input keyevent KEYCODE_ENTER
+sleep 2
+if ! seen "ONLINE_CONFIGURED"; then
+ if adb shell dumpsys input_method | grep -E 'mInputShown=true|mIsInputViewShown=true' >/dev/null; then adb shell input keyevent KEYCODE_BACK; sleep 1; fi
+ native_tap text SAVE
+fi
 wait_seen "ONLINE_CONFIGURED"
 tap 230 320
 wait_seen "ONLINE_ROOM [0-9A-F]{8} SEAT 0"
