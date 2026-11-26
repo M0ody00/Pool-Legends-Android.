@@ -165,10 +165,23 @@ void MainScene::profile(){
  const char* names[]={"Wins","Losses","Shots","Balls potted","Pot / shot","Career stages","Trick shots"};
  const std::string vals[]={std::to_string(profileStat(0)),std::to_string(profileStat(1)),std::to_string(shots),std::to_string(pots),ratio.str(),std::to_string(profileStat(4))+" / 7",std::to_string(profileStat(5))+" / 5"};
  for(int i=0;i<7;i++){float y=116+i*76;classicText(names[i],655,y+37,23,CLASSIC_CREAM,true);classicText(vals[i],1165,y+37,27,CLASSIC_GOLD,false);}
- classicButton(75,496,500,72,"ABOUT",[]{JniHelper::callStaticVoidMethod(BR,"legacyScreen",5);});
+ classicButton(75,496,500,72,"ABOUT",[this]{about();});
  classicText("BEST WIN STREAK "+std::to_string(profileStat(7))+" • SHOT ACCURACY "+std::to_string(shots?int(std::round(profileStat(8)*100.0/shots)):0)+"%",75,605,20,CLASSIC_GOLD,true);
  classicText("QUICK FIRE BEST "+std::to_string(profileStat(9))+" • COINS "+std::to_string(JniHelper::callStaticIntMethod(BR,"credits")),75,640,20,CLASSIC_CREAM,true);
  log("CLASSIC_NATIVE_PROFILE_RENDERED");
+}
+void MainScene::about(){
+ screen=18;paused=true;clear();classicBackdrop(room,220);
+ classicButton(28,22,110,48,"BACK",[this]{profile();});
+ classicText("ABOUT",160,53,31,CLASSIC_CREAM,true);
+ classicText("Independent classic billiards game",160,82,16,CLASSIC_CREAM,true);
+ classicText("CLASSIC CUE TOUR",640,210,46,CLASSIC_GOLD,false);
+ classicText("Independent local player project",640,282,22,Color3B(174,190,190),false);
+ classicText("AHMED NASR",640,332,40,CLASSIC_CREAM,false);
+ classicText("Beni Suef, Egypt",640,370,22,CLASSIC_CREAM,false);
+ classicText("Version 5.5 • Axmol development",640,430,20,Color3B(174,190,190),false);
+ classicText("Original art and audio © Geewa. Standalone simulation.",640,482,19,Color3B(174,190,190),false);
+ log("CLASSIC_NATIVE_ABOUT_RENDERED");
 }
 void MainScene::challenges(int kind){
  screen=kind==1?12:kind==2?13:14;paused=true;clear();classicBackdrop(room,220);
@@ -290,7 +303,7 @@ bool MainScene::down(Touch* t,Event*){if(activeTouch>=0)return false;activeTouch
 void MainScene::move(Touch* t,Event*){if(t->getID()!=activeTouch)return;Vec2 p=point(t);if(gesture==2)power=cueClamp((downY-p.y)/(H*.38f),0,1);else if(gesture==3){Vec2 q=local(p);callBool("place","(FF)Z",q.x,720-q.y);}else if(gesture==1){Vec2 q=local(p),w(state[13],720-state[14]);if(q.distance(w)>30)target=std::atan2(w.y-q.y,q.x-w.x);}}
 void MainScene::up(Touch* t,Event*){if(t->getID()!=activeTouch)return;int g=gesture;gesture=0;activeTouch=-1;Vec2 p=point(t);if(screen==9&&std::abs(p.x-menuDownX)>W*.10f){previewRoom=(previewRoom+(p.x<menuDownX?1:6))%7;venues();return;}if(screen==10&&std::abs(p.y-menuDownY)>75){cueListPage+=p.y>menuDownY?1:-1;cueList();return;}if(g==4){sx=(p.x-W/2)/133;sy=(H/2-p.y)/133;float n=std::hypot(sx,sy);if(n>1){sx/=n;sy/=n;}match(false);log("AXMOL_SPIN_APPLIED");return;}if(g==5){for(auto& b:buttons)if(b.rect.containsPoint(p)){auto action=b.action;__android_log_print(ANDROID_LOG_INFO,"AXCUE","AXMOL_BUTTON %s screen=%d",b.title.c_str(),screen);action();return;}}if(g==3){Vec2 q=local(p);callBool("place","(FF)Z",q.x,720-q.y);}if(g==2){if(p.x<W-112){power=0;return;}power=cueClamp((downY-p.y)/(H*.38f),0,1);if(power>.025f&&callBool("shoot","(FFFF)Z",target,power*(.76f+.24f*cueStat(cueId,0)/100.f),sx*cueStat(cueId,2)/100.f,sy*cueStat(cueId,2)/100.f)){sx=sy=0;AudioEngine::play2d("classic/audio/strike.wav",false,.95f);}power=0;}}
 void MainScene::cancel(Touch*,Event*){activeTouch=-1;gesture=0;power=0;}
-void MainScene::back(){if(spin){spin=false;match(false);return;}if(screen==1){JniHelper::callStaticVoidMethod(BR,"save");if(matchKind==1||matchKind==2||matchKind==6)challenges(matchKind);else if(matchKind>=3)world();else home();}else if(screen==3||screen==17){cueList();}else if(screen==10){if(cueReturn)match(false);else home();}else if(screen==9)home();else if(screen==7){if(arenaReplay)replay(replayFromMatch);else home();}else if(screen==6){if(replayFromMatch)match(false);else home();}else if(screen==8)options();else if(screen==5||screen==14||screen==15||screen==16)world();else if(screen==2||screen==4||screen==11||screen==12||screen==13)home();}
+void MainScene::back(){if(spin){spin=false;match(false);return;}if(screen==1){JniHelper::callStaticVoidMethod(BR,"save");if(matchKind==1||matchKind==2||matchKind==6)challenges(matchKind);else if(matchKind>=3)world();else home();}else if(screen==18){profile();}else if(screen==3||screen==17){cueList();}else if(screen==10){if(cueReturn)match(false);else home();}else if(screen==9)home();else if(screen==7){if(arenaReplay)replay(replayFromMatch);else home();}else if(screen==6){if(replayFromMatch)match(false);else home();}else if(screen==8)options();else if(screen==5||screen==14||screen==15||screen==16)world();else if(screen==2||screen==4||screen==11||screen==12||screen==13)home();}
 
 bool MainScene::readTuning(){
  if(!POOL_DEV_BUILD)return false;

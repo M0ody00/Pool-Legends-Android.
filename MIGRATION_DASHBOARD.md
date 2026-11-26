@@ -74,3 +74,8 @@
 - كود Native Axmol: Profile/XP/avatar/edit name، Career وTrick Shots وWorld Tour، World Hub، Lucky/Daily/Quick Fire/No Guidelines، Academy، History/Achievements. ربطها بمنطق Java Engine وClassicModeRules المأخوذ من V4.2. قفل المراحل ومكافآتها وحفظ نوع المباراة ومستواها.
 - كتالوج العصي: البحث، الفرز، تصنيفات الأصل، الندرة، HD inspect مع عرض طرف/قبضة ومقارنة بالعصا الحالية. التنقل ما زال صفحات/سحب، وليس نفس scrolling الفيزيائي. لا ادعاء بتطابق البكسلات.
 - اختبار قواعد Java مستقل، وتوسيع smoke لتغطية الشاشات الجديدة ولقطات الأدلة. يلزم تشغيل CI حتى تأكيد صحة الكود. ما زال Shot Creator / Champion modes / Creative Studio / About / accessibility وبعض إعدادات وتحكم المباراة يعتمد على compatibility؛ لا تُعد هذه نقلًا native. Quick Fire والتقدم وحفظ كل سيناريو يحتاج اختبارًا وظيفيًا موسعًا. ARM64 لم يُختبر بعد.
+
+## متابعة نجاح الدفعة ونقل About
+- [Run 45879685527](https://github.com/M0ody00/Pool-Legends-Android./actions/runs/45879685527): build وsmoke API30 وverified ناجحة؛ CLASSIC_MODE_RULES_TESTS_PASSED وENGINE_TESTS_PASSED=1057؛ التجميع 4m52s، Ccache 1072/1107 (96.84%). هذا يثبت الاختبارات المحددة فقط وليس تطابق كل الأنماط.
+- نقل About من شاشة التوافق إلى Axmol، مع النصوص والاعتمادات الأصلية وتحديث رقم الإصدار إلى 5.5 development، والعودة إلى الملف الشخصي بزر الواجهة وزر النظام. إضافة smoke ولقطة للشاشة دون إزالة أي اختبار سابق. ينتظر CI.
+- المتبقي: Shot Creator، Champion، Studio، accessibility، إعدادات وتحكم المباراة، التصدير والحفظ والإعادة والتطابق البصري والوظيفي الموسع وARM64. لم تُختبر الهواتف الفعلية.

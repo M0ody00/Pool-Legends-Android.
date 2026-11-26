@@ -62,6 +62,11 @@ wait_event CLASSIC_NATIVE_PROFILE_RENDERED
 adb exec-out screencap -p > /tmp/axmol-profile.png
 classic_tap 75 222 84 50
 wait_event 'AXMOL_BUTTON ICON'
+classic_tap 75 496 500 72
+wait_event CLASSIC_NATIVE_ABOUT_RENDERED
+adb exec-out screencap -p > /tmp/axmol-about.png
+classic_tap 28 22 110 48
+wait_event 'AXMOL_BUTTON BACK'
 classic_tap 28 22 110 48
 classic_tap 60 526 300 64
 wait_event 'CLASSIC_NATIVE_CHALLENGES_RENDERED 1'

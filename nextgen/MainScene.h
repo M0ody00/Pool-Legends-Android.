@@ -30,7 +30,7 @@ private:
  ax::Label* label(const std::string&,float,float,float,ax::Color3B color=ax::Color3B::WHITE);
  ax::Sprite* sprite(const std::string&,float,float,float,float,int z=0,ax::Node* parent=nullptr);
  RuntimeTuning tuning;std::string lastTuning;float tuningPoll=0;bool readTuning();void applyTuning();void devTools();
- void resetFrame(float);void updateMatch();void start(int,int,int kind=0,int level=0);int matchKind=0,matchLevel=0;void profile();void challenges(int kind);void world();void history(bool achievements);int profileStat(int);int collectionPower()const;void back();
+ void resetFrame(float);void updateMatch();void start(int,int,int kind=0,int level=0);int matchKind=0,matchLevel=0;void profile();void about();void challenges(int kind);void world();void history(bool achievements);int profileStat(int);int collectionPower()const;void back();
  ax::Vec2 point(ax::Touch*)const;ax::Vec2 local(ax::Vec2)const;
  bool down(ax::Touch*,ax::Event*);void move(ax::Touch*,ax::Event*);void up(ax::Touch*,ax::Event*);void cancel(ax::Touch*,ax::Event*);
 };
