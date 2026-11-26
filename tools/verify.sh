@@ -65,7 +65,7 @@ change_state(){
  wait_current "$event" "$to"
 }
 wait_seen "MUSIC_STARTED"
-wait_seen "SOUND_LOADED"
+for id in 1 2 3 4 5; do wait_seen "SOUND_LOADED $id$"; done
 change_state 275 570 VCT_SCREEN 0 2
 wait_current CUE_PAGE 0
 adb exec-out screencap -p > /tmp/vct-cue-first.png
