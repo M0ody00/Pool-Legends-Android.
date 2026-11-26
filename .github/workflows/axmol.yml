@@ -20,6 +20,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: rapid-v55-${{ github.ref }}-${{ inputs.mode || 'fast-dev' }}
   cancel-in-progress: true
@@ -185,6 +186,19 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
           script: bash nextgen/${{ (inputs.mode == 'beta' || inputs.mode == 'stable') && 'smoke.sh' || 'dev_smoke.sh' }}
+      - name: Download immutable visual reference
+        if: matrix.api == 30
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45815972285
+          name: Velvet-Android-30-Evidence
+          path: work/reference-evidence
+      - name: Compare original and native screenshots
+        if: matrix.api == 30
+        run: |
+          python3 -m pip install --break-system-packages pillow
+          python3 nextgen/compare_visual.py work/reference-evidence /tmp/axmol-visual-comparison
       - uses: actions/upload-artifact@v4
         if: always()
         with:

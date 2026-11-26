@@ -26,18 +26,99 @@ Sprite* MainScene::sprite(const std::string& file,float x,float y,float w,float 
 Label* MainScene::label(const std::string& text,float x,float y,float size,Color3B color){auto l=Label::createWithTTF(text,"fonts/Marker Felt.ttf",size);if(!l)return nullptr;l->setPosition(x,y);l->setColor(color);page->addChild(l,20);return l;}
 void MainScene::button(float x,float y,float w,float h,const std::string& title,std::function<void()> f,bool primary){sprite(primary?"elite/button_gold.png":"elite/button.png",x+w/2,y+h/2,w,h,10);label(title,x+w/2,y+h/2,20,primary?Color3B(255,241,192):Color3B(220,239,247));buttons.push_back({Rect(x,y,w,h),std::move(f),title});}
 int MainScene::cueStat(int id,int kind)const{int base=kind==0?(id==0?65:70+(17*id)%31):kind==1?(id==0?65:65+(13*id)%36):(id==0?60:60+(23*id)%41);return std::min(100,base+3*levels[id]);}
+static constexpr const char* CLUBS[]={"Moe's Pub","Rack n' Roll Bar","Slick Willie's","Chateau Billiard","Manhattan Sky Loft","Nine Ball Palace","Royal Snooker Club"};
+static constexpr const char* ROOM_KEYS[]={"moesPub","rackAndRollBar","slickWilliesPoolHall","chateauBilliard","manhattanSkyloft","nineBallPalace","royalSnookerClub"};
+static const Color3B CLASSIC_GOLD(232,188,112),CLASSIC_CREAM(244,233,215);
+void MainScene::classicPanel(const std::string& name,float x,float y,float w,float h,int z){sprite("classic/ui/"+name+".png",(x+w*.5f)*W/1280,H-y-h*.5f,w*W/1280,h,z);}
+void MainScene::classicText(const std::string& value,float x,float y,float size,Color3B color,bool left){
+ auto t=Label::createWithSystemFont(value,"sans-serif",size);if(!t)t=Label::createWithTTF(value,"fonts/Marker Felt.ttf",size);if(!t)return;
+ t->setColor(color);t->setAnchorPoint(Vec2(left?0:.5f,.5f));t->setPosition(x*W/1280,H-y+size*.32f);t->setScaleX(W/1280);page->addChild(t,20);
+}
+void MainScene::classicButton(float x,float y,float w,float h,const std::string& title,std::function<void()> action,bool primary){
+ classicPanel(primary?"primary":"secondary",x,y,w,h,10);
+ classicText(title,x+w*.5f,y+h*.5f+7,std::min(23.f,h*.46f),CLASSIC_CREAM,false);
+ buttons.push_back({Rect(x*W/1280,H-y-h,w*W/1280,h),std::move(action),title});
+}
+void MainScene::classicFit(const std::string& file,float x,float y,float w,float h,int z){
+ auto s=Sprite::create(file);if(!s)return;auto size=s->getContentSize();if(size.width<=0||size.height<=0)return;
+ float factor=std::min(w*W/1280/size.width,h/size.height);s->setScale(factor);s->setPosition((x+w*.5f)*W/1280,H-y-h*.5f);page->addChild(s,z);
+}
+void MainScene::classicBackdrop(int r,int alpha){
+ sprite("classic/rooms/"+std::to_string(r)+"/backgroundBlur.png",W/2,H/2,W,H);
+ auto shade=DrawNode::create();shade->drawSolidRect(Vec2(0,0),Vec2(W,H),Color4F(.03f,.055f,.10f,alpha/255.f));page->addChild(shade,1);
+}
 void MainScene::home(){
- screen=0;paused=false;spin=false;clear();sprite("elite/lobby.png",W/2,H/2,W,H);
- auto hero=sprite("elite/arena"+std::to_string(room)+".png",W*.5f,H*.49f,W*.70f,H*.77f,1);
- label(tuning.title,W/2,H-53,46,Color3B((tuning.accent>>16)&255,(tuning.accent>>8)&255,tuning.accent&255));label("WORLD CHAMPION  /  OFFLINE",W/2,H-96,18);
- float x=W*.045f,w=W*.245f,y=H*.46f,r=W*.71f;
- button(x,y,w,72,"PLAY 8 BALL",[this]{start(8,1);},true);
- button(x,y-84,w,65,"LOCAL 2 PLAYER",[this]{start(8,2);});
- button(x,y-160,w,65,"TRAINING ACADEMY",[this]{academy();});
- button(x,y-236,w,60,"RESUME",[this]{int p=JniHelper::callStaticIntMethod(BR,"resume");if(p>=0){opp=p;match(false);}});
- button(r,y,w,72,"9 BALL",[this]{start(9,1);});button(r,y-84,w,65,"10 BALL",[this]{start(10,1);});button(r,y-160,w,65,"SNOOKER",[this]{start(6,1);});button(r,y-236,w,60,"MORE MODES",[this]{modes();});
- button(W*.42f,H*.32f,W*.16f,48,"3D ARENA",[this]{arena(false);});label("TABLE "+std::to_string(room+1)+"   /   "+std::to_string(JniHelper::callStaticIntMethod(BR,"credits"))+" CREDITS",W/2,H*.24f,19,Color3B(247,220,170));
- float bw=W*.17f;button(W*.22f,20,bw,56,"269 CUES",[this]{cuePreview=cueId;cueReturn=0;favoritesOnly=false;cues();});button(W*.415f,20,bw,56,"LAST REPLAY",[this]{replay(false);});button(W*.61f,20,bw,56,"SETTINGS",[this]{options();});
+ screen=0;paused=false;spin=false;clear();classicBackdrop(room,192);
+ classicPanel("header",25,18,1230,84,2);classicPanel("homeLeft",26,119,676,544,2);classicPanel("homeRight",720,119,535,442,2);
+ classicFit(JniHelper::callStaticIntMethod(BR,"classicAvatar")==1?"classic/ui/avatar8ball_yellow.png":"classic/ui/avatar8ball_blue.png",38,25,70,70,3);
+ classicText(JniHelper::callStaticStringMethod(BR,"classicPlayer"),124,53,25,CLASSIC_CREAM,true);
+ int xp=JniHelper::callStaticIntMethod(BR,"classicXP");
+ classicText("LEVEL "+std::to_string(1+xp/100)+"  /  "+std::to_string(xp)+" XP",124,81,17,CLASSIC_GOLD,true);
+ classicText("COINS "+std::to_string(JniHelper::callStaticIntMethod(BR,"credits")),790,65,24,CLASSIC_GOLD,false);
+ classicButton(1000,36,230,52,"PROFILE",[]{JniHelper::callStaticVoidMethod(BR,"legacyScreen",6);});
+ classicText(tuning.title=="POOL LEGENDS"?"CLASSIC CUE TOUR":tuning.title,60,177,43,CLASSIC_CREAM,true);
+ classicText("GLOBAL CHAMPION",62,212,20,CLASSIC_GOLD,true);
+ classicText("CHOOSE YOUR GAME",60,307,19,Color3B(181,202,208),true);
+ classicButton(380,268,300,62,"WORLD HUB",[]{JniHelper::callStaticVoidMethod(BR,"legacyScreen",9);},true);
+ classicButton(60,342,300,72,"PLAY VS CPU",[this]{venueOpponent=1;previewRoom=room;venues();},true);
+ classicButton(380,342,300,72,"TWO PLAYERS",[this]{venueOpponent=2;previewRoom=room;venues();});
+ classicButton(60,432,300,72,"PRACTICE",[this]{venueOpponent=0;previewRoom=room;venues();});
+ classicButton(380,432,300,72,"RESUME",[this]{int p=JniHelper::callStaticIntMethod(BR,"resume");if(p>=0){opp=p;match(false);}});
+ classicButton(60,526,300,64,"CAREER",[]{JniHelper::callStaticVoidMethod(BR,"legacyScreen",7);});
+ classicButton(380,526,300,64,"TRICK SHOTS",[]{JniHelper::callStaticVoidMethod(BR,"legacyScreen",8);});
+ classicText("OFFLINE PLAY / NO ADS",60,635,18,Color3B(157,183,192),true);
+ classicText("FEATURED CLUB",745,151,18,CLASSIC_GOLD,true);
+ classicFit(std::string("Graphics/hd/")+ROOM_KEYS[room]+"_MenuImage.png",740,165,495,326,3);
+ classicPanel("clubName",730,493,515,63,4);classicText(CLUBS[room],987,534,27,CLASSIC_CREAM,false);
+ classicButton(730,581,250,68,"CUES",[this]{cuePreview=cueId;cueReturn=0;favoritesOnly=false;cueListPage=0;cueList();},true);
+ classicButton(997,581,250,68,"SETTINGS",[this]{options();});
+ classicText("269 CUES  /  PRECISION PHYSICS  /  WORLD EDITION",640,695,16,Color3B(184,203,208),false);
+ log("CLASSIC_NATIVE_HOME_RENDERED");
+}
+void MainScene::venues(){
+ screen=9;paused=true;clear();classicBackdrop(previewRoom,153);
+ classicButton(28,22,110,48,"BACK",[this]{home();});
+ classicText("CHOOSE YOUR CLUB",160,53,31,CLASSIC_CREAM,true);classicText("Swipe to explore / original club artwork",160,82,16,Color3B(170,187,189),true);
+ for(int k=-1;k<=1;k++){int id=(previewRoom+k+7)%7;float x=k==0?320:k<0?30:1000,y=k==0?100:220,w=k==0?640:250,h=k==0?475:260;
+  classicPanel(k==0?"clubMain":"clubSide",x,y,w,h,2);classicFit(std::string("Graphics/hd/")+ROOM_KEYS[id]+"_MenuImage.png",x+12,y+9,w-24,h-66,3);
+  classicText(CLUBS[id],x+w/2,y+h-30,k==0?29:19,CLASSIC_CREAM,false);
+  if(k==0)classicText(id==5?"9 BALL":id==6?"SNOOKER":"8 BALL",x+w/2,y+h-7,16,CLASSIC_GOLD,false);
+  else buttons.push_back({Rect(x*W/1280,H-y-h,w*W/1280,h),[this,k]{previewRoom=(previewRoom+k+7)%7;venues();},"CLUB"});
+ }
+ classicButton(65,592,220,64,"< PREV",[this]{previewRoom=(previewRoom+6)%7;venues();});
+ classicButton(450,583,380,75,"PLAY",[this]{room=previewRoom;saveSettings();music();start(room==5?9:room==6?6:8,venueOpponent);},true);
+ classicButton(995,592,220,64,"NEXT >",[this]{previewRoom=(previewRoom+1)%7;venues();});
+ auto dots=DrawNode::create();for(int i=0;i<7;i++)dots->drawSolidCircle(Vec2((580+i*20)*W/1280,H-683),i==previewRoom?7:4,0,24,i==previewRoom?Color4F(.91f,.74f,.44f,1):Color4F(.55f,.6f,.62f,1));page->addChild(dots,5);
+ __android_log_print(ANDROID_LOG_INFO,"AXCUE","CLASSIC_NATIVE_VENUES_RENDERED %d",previewRoom);
+}
+void MainScene::cueList(){
+ screen=10;paused=true;clear();classicBackdrop(room,210);classicButton(28,22,110,48,"BACK",[this]{if(cueReturn)match(false);else home();});
+ classicText("CUES",160,53,31,CLASSIC_CREAM,true);classicText("269 original cue designs / tap artwork for HD detail",160,82,16,CLASSIC_CREAM,true);
+ std::vector<int> ids;for(int i=0;i<269;i++)if(!favoritesOnly||favorites[i])ids.push_back(i);
+ cueListPage=std::max(0,std::min(cueListPage,std::max(0,((int)ids.size()-1)/3)));
+ classicButton(28,91,298,48,"ALL",[this]{favoritesOnly=false;cueListPage=0;cueList();},!favoritesOnly);
+ classicButton(337,91,298,48,"FAVORITES",[this]{favoritesOnly=true;cueListPage=0;cueList();},favoritesOnly);
+ classicButton(646,91,298,48,"< PREV",[this]{cueListPage--;cueList();});
+ classicButton(955,91,298,48,"NEXT >",[this]{cueListPage++;cueList();});
+ classicText("Coins "+std::to_string(JniHelper::callStaticIntMethod(BR,"credits")),32,163,18,CLASSIC_GOLD,true);
+ classicText(std::to_string(ids.size())+" cues / page "+std::to_string(cueListPage+1),1090,163,18,CLASSIC_CREAM,false);
+ for(int k=0;k<3&&cueListPage*3+k<(int)ids.size();k++){int id=ids[cueListPage*3+k];float y=181+k*166;
+  classicPanel(id==cueId?"cueSelected":"cueRow",28,y,1222,154,2);
+  classicText(cueNames[id],47,y+30,25,CLASSIC_CREAM,true);
+  classicFit("elite/cues/"+std::to_string(id)+".png",48,y+36,744,80,3);
+  int time=std::min(40,(id==0?25:25+(19*id)%16)+levels[id]);
+  classicText("FORCE "+std::to_string(cueStat(id,0)),830,y+30,17,CLASSIC_CREAM,true);
+  classicText("AIM "+std::to_string(cueStat(id,1)),830,y+59,17,CLASSIC_CREAM,true);
+  classicText("SPIN "+std::to_string(cueStat(id,2)),830,y+88,17,CLASSIC_CREAM,true);
+  classicText("TIME "+std::to_string(time),830,y+117,17,CLASSIC_CREAM,true);
+  classicButton(535,y+115,255,30,levels[id]>=5?"MAX LEVEL":"UPGRADE "+std::to_string(100*(levels[id]+1)),[this,id]{int n=JniHelper::callStaticIntMethod(BR,"upgrade",id);if(n>=0)levels[id]=n;cueList();});
+  classicButton(1040,y+22,190,57,id==cueId?"USING":"USE",[this,id]{cueId=cuePreview=id;JniHelper::callStaticVoidMethod(BR,"saveCue",id);if(cueReturn)match(false);else cueList();},id!=cueId);
+  classicButton(1040,y+90,190,44,favorites[id]?"SAVED":"SAVE",[this,id]{favorites[id]=!favorites[id];JniHelper::callStaticVoidMethod(BR,"saveFavorite",id,(int)favorites[id]);cueList();});
+  buttons.push_back({Rect(48*W/1280,H-y-116,744*W/1280,80),[this,id]{cuePreview=id;cues();},"INSPECT"});
+ }
+ if(ids.empty())classicText("No matching cues",640,360,34,CLASSIC_CREAM,false);
+ classicText("Force / Aim / Spin / Time are local gameplay ratings",640,714,15,CLASSIC_CREAM,false);
+ log("CLASSIC_NATIVE_CUE_LIST_RENDERED");
 }
 void MainScene::academy(){screen=5;clear();sprite("elite/lobby.png",W/2,H/2,W,H);label("TRAINING ACADEMY",W/2,H-75,40,Color3B(246,211,137));label("Coach: aim, control and positioning",W/2,H-130,22);button(W*.10f,H*.53f,W*.36f,75,"8 BALL COACH",[this]{coachOn=true;start(8,0);},true);button(W*.54f,H*.53f,W*.36f,75,"9 BALL COACH",[this]{coachOn=true;start(9,0);});button(W*.10f,H*.35f,W*.36f,75,"10 BALL PRACTICE",[this]{coachOn=true;start(10,0);});button(W*.54f,H*.35f,W*.36f,75,"CLASSIC TRAINING",[this]{JniHelper::callStaticVoidMethod(BR,"legacy");});button(W/2-120,65,240,65,"BACK",[this]{home();});}
 void MainScene::music(){if(musicId>=0)AudioEngine::stop(musicId);musicId=-1;if(musicOn){const char* rooms[]={"moesPub","rackAndRollBar","slickWilliesPoolHall","chateauBilliard","manhattanSkyloft","nineBallPalace","royalSnookerClub"};musicId=AudioEngine::play2d(std::string("Sounds and Music/Music/Music_")+rooms[room]+".mp3",true,tuning.volume);}}
@@ -57,12 +138,12 @@ void MainScene::classicBoard(int m){
  if(sprite(path,640,360,1280,720,0,board)){log("CLASSIC_NATIVE_TABLE_COMPOSED");log("CLASSIC_NATIVE_RAILS_RENDERED 8/8");}
  else{log("CLASSIC_NATIVE_TABLE_MISSING");sprite("elite/"+std::string(m==3?"carom":"table")+std::to_string(room)+".png",640,344,1160,520,0,board);}
 }
-void MainScene::controls(){button(15,H-67,94,50,"MENU",[this]{back();});button(W-112,H-67,97,50,"SPIN",[this]{spin=true;paused=true;cueSpin();});button(W-112,H-130,97,50,"COACH",[this]{coachOn=!coachOn;coachTurn=-1;});button(125,17,100,49,"REPLAY",[this]{replay(true);});button(15,17,100,49,"CUES",[this]{cuePreview=cueId;cueReturn=1;favoritesOnly=false;cues();});
+void MainScene::controls(){button(15,H-67,94,50,"MENU",[this]{back();});button(W-112,H-67,97,50,"SPIN",[this]{spin=true;paused=true;cueSpin();});button(W-112,H-130,97,50,"COACH",[this]{coachOn=!coachOn;coachTurn=-1;});button(125,17,100,49,"REPLAY",[this]{replay(true);});button(15,17,100,49,"CUES",[this]{cuePreview=cueId;cueReturn=1;favoritesOnly=false;cueListPage=cueId/3;cueList();});
  status=label("",W/2,H-42,24,Color3B(250,219,151));powerText=label("0%",W-48,94,18);sprite("elite/power.png",W-48,H/2,30,H*.49f,2);powerFill=DrawNode::create();page->addChild(powerFill,3);label("PULL",W-48,68,16);label("TAP TO AIM / PULL TO SHOOT",W/2+70,27,16,Color3B(192,215,230));}
-void MainScene::options(){screen=2;clear();if(POOL_DEV_BUILD)button(15,H-70,150,44,"DEV TOOLS",[this]{devTools();});sprite("elite/lobby.png",W/2,H/2,W,H);label("GRAPHICS & PLAY",W/2,H-75,40,Color3B(246,211,137));float bw=W*.27f,x=W*.10f,y=H*.60f;button(x,y,bw,70,"LITE 30 FPS",[this]{quality=0;_director->setAnimationInterval(1.0/30);saveSettings();options();},quality==0);button(x+bw+15,y,bw,70,"BALANCED 60",[this]{quality=1;_director->setAnimationInterval(1.0/60);saveSettings();options();},quality==1);button(x+2*(bw+15),y,bw,70,"ULTRA 60",[this]{quality=2;_director->setAnimationInterval(1.0/60);saveSettings();options();},quality==2);button(x,y-100,bw,70,"AI "+std::to_string(difficulty+1),[this]{difficulty=(difficulty+1)%4;saveSettings();options();});button(x+bw+15,y-100,bw,70,"GUIDE "+std::string(guideOn?"ON":"OFF"),[this]{guideOn=!guideOn;saveSettings();options();});button(x+2*(bw+15),y-100,bw,70,"TABLE "+std::to_string(room+1),[this]{room=(room+1)%7;saveSettings();music();options();});button(W/2-120,65,240,65,"BACK",[this]{home();},true);button(W/2-120,154,240,55,musicOn?"MUSIC ON":"MUSIC OFF",[this]{musicOn=!musicOn;saveSettings();music();options();});}
+void MainScene::options(){screen=2;clear();if(POOL_DEV_BUILD)button(15,H-70,150,44,"DEV TOOLS",[this]{devTools();});sprite("elite/lobby.png",W/2,H/2,W,H);label("GRAPHICS & PLAY",W/2,H-75,40,Color3B(246,211,137));float bw=W*.27f,x=W*.10f,y=H*.60f;button(x,y,bw,70,"LITE 30 FPS",[this]{quality=0;_director->setAnimationInterval(1.0/30);saveSettings();options();},quality==0);button(x+bw+15,y,bw,70,"BALANCED 60",[this]{quality=1;_director->setAnimationInterval(1.0/60);saveSettings();options();},quality==1);button(x+2*(bw+15),y,bw,70,"ULTRA 60",[this]{quality=2;_director->setAnimationInterval(1.0/60);saveSettings();options();},quality==2);button(x,y-100,bw,70,"AI "+std::to_string(difficulty+1),[this]{difficulty=(difficulty+1)%4;saveSettings();options();});button(x+bw+15,y-100,bw,70,"GUIDE "+std::string(guideOn?"ON":"OFF"),[this]{guideOn=!guideOn;saveSettings();options();});button(x+2*(bw+15),y-100,bw,70,"TABLE "+std::to_string(room+1),[this]{room=(room+1)%7;saveSettings();music();options();});button(W/2-120,65,240,65,"BACK",[this]{home();},true);button(30,60,180,55,"3D ARENA",[this]{arena(false);});button(W-210,60,180,55,"MORE MODES",[this]{modes();});button(W/2-120,154,240,55,musicOn?"MUSIC ON":"MUSIC OFF",[this]{musicOn=!musicOn;saveSettings();music();options();});}
 void MainScene::modes(){screen=4;clear();sprite("elite/lobby.png",W/2,H/2,W,H);label("OFFLINE MODES",W/2,H-80,38,Color3B(246,211,137));button(W*.10f,H*.55f,W*.36f,78,"THREE CUSHION",[this]{start(3,1);});button(W*.54f,H*.55f,W*.36f,78,"9 BALL LOCAL",[this]{start(9,2);});button(W*.10f,H*.38f,W*.36f,78,"10 BALL PRACTICE",[this]{start(10,0);});button(W*.54f,H*.38f,W*.36f,78,"CLASSIC CHALLENGES",[this]{JniHelper::callStaticVoidMethod(BR,"legacy");});button(W/2-120,65,240,65,"BACK",[this]{home();},true);}
 void MainScene::cues(){screen=3;paused=true;clear();sprite("elite/lobby.png",W/2,H/2,W,H);label("CUE COLLECTION",W/2,H-65,38,Color3B(246,211,137));label(std::string(cueNames[cuePreview]),W/2,H-135,28);label(std::to_string(cuePreview+1)+" / 269",W/2,H-171,19);float width=std::min(W*.78f,225.f/cueAspect[cuePreview]);sprite("elite/cues/"+std::to_string(cuePreview)+".png",W/2,H*.53f,width,width*cueAspect[cuePreview]);label("FORCE "+std::to_string(cueStat(cuePreview,0))+"   |   AIM "+std::to_string(cueStat(cuePreview,1))+"   |   SPIN "+std::to_string(cueStat(cuePreview,2)),W/2,H*.31f,20);credits=JniHelper::callStaticIntMethod(BR,"credits");label("LEVEL "+std::to_string(levels[cuePreview])+" / 5   |   "+std::to_string(credits)+" CREDITS",W/2,H*.25f,18);button(W/2-130,H*.18f,260,45,levels[cuePreview]>=5?"MAX LEVEL":"UPGRADE "+std::to_string(100*(levels[cuePreview]+1)),[this]{int n=JniHelper::callStaticIntMethod(BR,"upgrade",cuePreview);if(n>=0)levels[cuePreview]=n;cues();},true);
-button(35,H*.43f,85,72,"PREV",[this]{browseCue(-1);});button(W-120,H*.43f,85,72,"NEXT",[this]{browseCue(1);});button(W/2-305,65,130,62,"-10",[this]{browseCue(-10);});button(W/2-160,65,320,62,cuePreview==cueId?"EQUIPPED":"EQUIP",[this]{cueId=cuePreview;JniHelper::callStaticVoidMethod(BR,"saveCue",cueId);if(cueReturn)match(false);else home();},true);button(W/2+175,65,130,62,"+10",[this]{browseCue(10);});button(15,H-66,100,50,"BACK",[this]{if(cueReturn)match(false);else home();});
+button(35,H*.43f,85,72,"PREV",[this]{browseCue(-1);});button(W-120,H*.43f,85,72,"NEXT",[this]{browseCue(1);});button(W/2-305,65,130,62,"-10",[this]{browseCue(-10);});button(W/2-160,65,320,62,cuePreview==cueId?"EQUIPPED":"EQUIP",[this]{cueId=cuePreview;JniHelper::callStaticVoidMethod(BR,"saveCue",cueId);if(cueReturn)match(false);else cueList();},true);button(W/2+175,65,130,62,"+10",[this]{browseCue(10);});button(15,H-66,100,50,"BACK",[this]{cueList();});
 button(W-190,H-66,175,50,favorites[cuePreview]?"UNFAVORITE":"FAVORITE",[this]{favorites[cuePreview]=!favorites[cuePreview];JniHelper::callStaticVoidMethod(BR,"saveFavorite",cuePreview,(int)favorites[cuePreview]);if(favoritesOnly&&!favorites[cuePreview]){if(std::none_of(favorites.begin(),favorites.end(),[](bool v){return v;}))favoritesOnly=false;else{browseCue(1);return;}}cues();});
 button(W-190,H-125,175,48,favoritesOnly?"FAVORITES":"ALL CUES",[this]{if(favoritesOnly){favoritesOnly=false;cues();return;}if(std::none_of(favorites.begin(),favorites.end(),[](bool v){return v;})){return;}favoritesOnly=true;if(!favorites[cuePreview])browseCue(1);else cues();});}
 void MainScene::cueSpin(){if(!spin)return;auto d=DrawNode::create();d->drawSolidRect(Vec2(0,0),Vec2(W,H),Color4F(0,0,0,.78));page->addChild(d,30);auto b=sprite("elite/ball0.png",W/2,H/2,310,310,31);auto ring=DrawNode::create();ring->drawCircle(Vec2(W/2+sx*133,H/2-sy*133),16,0,48,false,Color4F(1,.1,.15,1));page->addChild(ring,32);}
@@ -118,7 +199,7 @@ bool MainScene::down(Touch* t,Event*){if(activeTouch>=0)return false;activeTouch
 void MainScene::move(Touch* t,Event*){if(t->getID()!=activeTouch)return;Vec2 p=point(t);if(gesture==2)power=cueClamp((downY-p.y)/(H*.38f),0,1);else if(gesture==3){Vec2 q=local(p);callBool("place","(FF)Z",q.x,720-q.y);}else if(gesture==1){Vec2 q=local(p),w(state[13],720-state[14]);if(q.distance(w)>30)target=std::atan2(w.y-q.y,q.x-w.x);}}
 void MainScene::up(Touch* t,Event*){if(t->getID()!=activeTouch)return;int g=gesture;gesture=0;activeTouch=-1;Vec2 p=point(t);if(g==4){sx=(p.x-W/2)/133;sy=(H/2-p.y)/133;float n=std::hypot(sx,sy);if(n>1){sx/=n;sy/=n;}match(false);log("AXMOL_SPIN_APPLIED");return;}if(g==5){for(auto& b:buttons)if(b.rect.containsPoint(p)){auto action=b.action;__android_log_print(ANDROID_LOG_INFO,"AXCUE","AXMOL_BUTTON %s screen=%d",b.title.c_str(),screen);action();return;}}if(g==3){Vec2 q=local(p);callBool("place","(FF)Z",q.x,720-q.y);}if(g==2){if(p.x<W-112){power=0;return;}power=cueClamp((downY-p.y)/(H*.38f),0,1);if(power>.025f&&callBool("shoot","(FFFF)Z",target,power*(.76f+.24f*cueStat(cueId,0)/100.f),sx*cueStat(cueId,2)/100.f,sy*cueStat(cueId,2)/100.f)){sx=sy=0;AudioEngine::play2d("Sounds and Music/Sounds/strike.mp3",false,.95f);}power=0;}}
 void MainScene::cancel(Touch*,Event*){activeTouch=-1;gesture=0;power=0;}
-void MainScene::back(){if(spin){spin=false;match(false);return;}if(screen==1){JniHelper::callStaticVoidMethod(BR,"save");home();}else if(screen==3){if(cueReturn)match(false);else home();}else if(screen==7){if(arenaReplay)replay(replayFromMatch);else home();}else if(screen==6){if(replayFromMatch)match(false);else home();}else if(screen==8)options();else if(screen==2||screen==4||screen==5)home();}
+void MainScene::back(){if(spin){spin=false;match(false);return;}if(screen==1){JniHelper::callStaticVoidMethod(BR,"save");home();}else if(screen==3){cueList();}else if(screen==10){if(cueReturn)match(false);else home();}else if(screen==9)home();else if(screen==7){if(arenaReplay)replay(replayFromMatch);else home();}else if(screen==6){if(replayFromMatch)match(false);else home();}else if(screen==8)options();else if(screen==2||screen==4||screen==5)home();}
 
 bool MainScene::readTuning(){
  if(!POOL_DEV_BUILD)return false;

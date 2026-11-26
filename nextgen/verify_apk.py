@@ -22,5 +22,7 @@ def validate(p,abis=ABIS):
   tables=json.loads(z.read('assets/classic/tables/manifest.json'))
   assert set(tables)=={f'room{i}_{mode}.png' for i in range(7) for mode in (8,6,3)},'classic table inventory mismatch'
   assert all(hashlib.sha256(z.read('assets/classic/tables/'+k)).hexdigest()==v for k,v in tables.items()),'classic table hashes differ'
+  ui=json.loads(z.read('assets/classic/ui/manifest.json'))
+  assert len(ui)==19 and all(hashlib.sha256(z.read('assets/classic/ui/'+k)).hexdigest()==v for k,v in ui.items()),'classic UI asset hash mismatch'
  print('AXMOL_NATIVE_ABI_AND_LEGACY_ASSETS_VERIFIED')
 if __name__=='__main__':validate(pathlib.Path(sys.argv[1]))

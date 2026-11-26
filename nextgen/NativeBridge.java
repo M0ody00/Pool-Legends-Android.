@@ -46,7 +46,11 @@ public final class NativeBridge {
  private static void clearSaved(){android.content.SharedPreferences p=prefs();if(p!=null)p.edit().remove("state").remove("ledger").apply();}
  public static int loadCue(){Activity a=activity.get();return a==null?0:a.getSharedPreferences("axmol_offline",0).getInt("cue",0);}
  public static void saveCue(int id){Activity a=activity.get();if(a!=null&&id>=0&&id<269)a.getSharedPreferences("axmol_offline",0).edit().putInt("cue",id).apply();}
- public static void legacy(){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->a.startActivity(new Intent(a,MainActivity.class)));}
+ public static void legacy(){legacyScreen(0);}
+ public static void legacyScreen(int screen){Activity a=activity.get();if(a!=null&&(screen==0||screen==4||screen==6||screen==7||screen==8||screen==9))a.runOnUiThread(()->a.startActivity(new Intent(a,MainActivity.class).putExtra("classicStartScreen",screen)));}
+ public static String classicPlayer(){Activity a=activity.get();return a==null?"Player":a.getSharedPreferences("classic_settings",0).getString("playerName","Player");}
+ public static int classicXP(){Activity a=activity.get();return a==null?0:Math.max(0,a.getSharedPreferences("classic_settings",0).getInt("xp",0));}
+ public static int classicAvatar(){Activity a=activity.get();return a==null?0:a.getSharedPreferences("classic_settings",0).getInt("avatar",0)==1?1:0;}
  public static void save(){Activity a=activity.get();if(a!=null&&!e.moving&&initialized&&e.winner<0)a.getSharedPreferences("axmol_offline",0).edit().putString("state",MatchState.write(e)).putString("ledger",e.potLedger()).putInt("opponent",opponent).putInt("difficulty",difficulty).apply();}
  public static int resume(){if(resumeLive&&initialized&&e.winner<0)return opponent;Activity a=activity.get();if(a==null)return -1;try{android.content.SharedPreferences p=a.getSharedPreferences("axmol_offline",0);String s=p.getString("state","");if(s.isEmpty())return -1;MatchState.read(e,s);e.readPotLedger(p.getString("ledger",""));for(Engine.Ball b:e.balls){b.prevX=b.x;b.prevY=b.y;}opponent=p.getInt("opponent",1);difficulty=p.getInt("difficulty",1);initialized=true;resumeLive=e.winner<0;wait=0;return resumeLive?opponent:-1;}catch(Exception ex){return -1;}}
 }

@@ -41,8 +41,16 @@ echo "Surface bounds: $ox $oy $w $h"
 # Native scene uses FIXED_HEIGHT, so normalized positions map to the actual GLSurfaceView.
 tap(){ adb shell input tap $((ox+w*$1/1000)) $((oy+h*$2/1000)); }
 swipe(){ adb shell input swipe $((ox+w*$1/1000)) $((oy+h*$2/1000)) $((ox+w*$3/1000)) $((oy+h*$4/1000)) 650; }
+wait_event CLASSIC_NATIVE_HOME_RENDERED
 adb exec-out screencap -p > /tmp/axmol-home.png
-tap 500 647
+tap 770 854
+wait_event CLASSIC_NATIVE_CUE_LIST_RENDERED
+adb exec-out screencap -p > /tmp/axmol-cue-list.png
+tap 65 64
+sleep 1
+tap 876 854
+wait_event 'AXMOL_BUTTON SETTINGS'
+tap $((120*1000*h/(720*w))) 879
 wait_event 'AXMOL_BUTTON 3D ARENA'
 wait_event AXMOL_3D_MESH_READY
 sleep 2
@@ -51,8 +59,16 @@ adb exec-out screencap -p > /tmp/axmol-3d-arena.png
 tap 55 940
 wait_event 'AXMOL_BUTTON BACK'
 sleep 1
-tap 165 490
+tap 164 525
+wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 0'
+tap 859 867
+wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 1'
+adb exec-out screencap -p > /tmp/axmol-clubs.png
+tap 136 867
+sleep 1
+tap 500 861
 wait_event AXMOL_MATCH_RENDERED
+wait_event CLASSIC_NATIVE_TABLE_COMPOSED
 wait_event CLASSIC_ROOM_BACKGROUND_RENDERED
 wait_event 'CLASSIC_NATIVE_RAILS_RENDERED 8/8'
 adb exec-out screencap -p > /tmp/axmol-match.png

@@ -21,6 +21,12 @@ s=s.replace('btn(c,1010,21,240,50,"ONLINE",true);','')
 s=s.replace('if(box(x,y,1010,21,240,50)){screen=13;return;}','')
 
 p.write_text(s)
+# Compatibility screens remain available until their native equivalent passes parity.
+p=target/"MainActivity.java";s=p.read_text()
+needle="game=new TourView(this,a);setContentView(game);"
+assert needle in s
+s=s.replace(needle,"game=new TourView(this,a);int initial=getIntent().getIntExtra(\"classicStartScreen\",0);if(initial==6||initial==7||initial==8||initial==9||initial==4)game.screen=initial;setContentView(game);")
+p.write_text(s)
 activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        com.ahmednasr.velvetcuetour.NativeBridge.attach(this);')
 # Keep UI in the safe area of camera cutouts.
 s=s.replace('WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES','WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER')
@@ -45,6 +51,7 @@ with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
 import subprocess
 subprocess.run([sys.executable,str(root/"nextgen/extract_classic_rooms.py"),str(root),str(project/"Content")],check=True)
 subprocess.run([sys.executable,str(root/"nextgen/compose_classic_tables.py"),str(root),str(project/"Content")],check=True)
+subprocess.run([sys.executable,str(root/"nextgen/prepare_classic_ui.py"),str(project/"Content")],check=True)
 from PIL import Image, __version__ as pillow_version
 import json
 cache_key=hashlib.sha256(b"cue-original-alpha14-rotate270-v1"+pillow_version.encode()+b"9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193").hexdigest()
