@@ -2,13 +2,39 @@
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.nextgen
 trap 'adb logcat -d > /tmp/axmol-device.log; adb exec-out screencap -p > /tmp/axmol-final.png; adb shell dumpsys window > /tmp/axmol-windows.txt; adb logcat -d -s AXCUE:V AndroidRuntime:E | tail -150' EXIT
+# Android 15 shows a first-run immersive confirmation that captures all touches.
+# Suppress this emulator-only system tutorial; never bypass an in-game check.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
 adb install build/*.apk
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 wait_event(){ for i in $(seq 1 "${2:-60}"); do if adb logcat -d -s AXCUE:I | grep -q "$1"; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
 wait_event AXMOL_SCENE_READY
 wait_event AXMOL_SURFACE
-sleep 3
+# If the system tutorial still appears, acknowledge the actual overlay button
+# using its accessible bounds, and require focus to return to the game.
+python3 - <<'PY'
+import re, subprocess, time, xml.etree.ElementTree as ET
+def adb(*args):
+ return subprocess.check_output(['adb',*args],text=True,stderr=subprocess.STDOUT)
+for attempt in range(12):
+ focus=next((l.strip() for l in adb('shell','dumpsys','window').splitlines() if 'mCurrentFocus=' in l),'')
+ print('WINDOW_FOCUS',focus,flush=True)
+ if 'com.ahmednasr.cuetour.nextgen' in focus: break
+ if 'ImmersiveModeConfirmation' in focus:
+  adb('shell','uiautomator','dump','/sdcard/axmol-system.xml')
+  xml=ET.fromstring(adb('shell','cat','/sdcard/axmol-system.xml'))
+  matches=[n for n in xml.iter('node') if n.get('text','').strip().lower()=='got it' or n.get('resource-id','').endswith(':id/ok')]
+  if not matches: raise RuntimeError('Immersive confirmation visible, but no accessible acknowledgement button')
+  bounds=list(map(int,re.findall(r'\d+',matches[0].get('bounds',''))))
+  if len(bounds)!=4:raise RuntimeError('Invalid confirmation button bounds')
+  adb('shell','input','tap',str((bounds[0]+bounds[2])//2),str((bounds[1]+bounds[3])//2))
+ time.sleep(1)
+else:raise RuntimeError('Game did not receive window focus')
+PY
+sleep 2
 read -r ox oy w h < <(adb logcat -d -s AXCUE:I | sed -n 's/.*AXMOL_SURFACE \([0-9-]* [0-9-]* [0-9]* [0-9]*\).*/\1/p' | tail -1)
 test "$w" -gt "$h"
 echo "Surface bounds: $ox $oy $w $h"

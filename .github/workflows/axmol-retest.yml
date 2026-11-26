@@ -1,0 +1,79 @@
+name: Axmol fast runtime retest (reuse signed APK)
+on:
+  push:
+    branches: [axmol-v5]
+    paths:
+      - 'nextgen/smoke.sh'
+      - '.github/workflows/axmol-retest.yml'
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Successful build job run containing candidate APK
+        default: '45845346228'
+        required: true
+      artifact_name:
+        description: Exact signed candidate artifact name
+        default: 'Axmol-5.4.2-native-candidate'
+        required: true
+permissions:
+  contents: read
+  actions: read
+env:
+  SOURCE_RUN: ${{ inputs.source_run_id || '45845346228' }}
+  SOURCE_ARTIFACT: ${{ inputs.artifact_name || 'Axmol-5.4.2-native-candidate' }}
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29,30,35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: ${{ env.SOURCE_ARTIFACT }}
+          path: build
+      - name: Verify reused candidate
+        run: |
+          (cd build && sha256sum -c SHA256SUMS.txt)
+          python3 nextgen/verify_apk.py build/*.apk
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose build/*.apk
+          echo "Reusing signed candidate from run $SOURCE_RUN"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash nextgen/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Axmol-retest-API-${{ matrix.api }}-evidence
+          path: /tmp/axmol-*
+  verified:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: ${{ env.SOURCE_ARTIFACT }}
+          path: build
+      - run: cd build && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Axmol-runtime-smoke-verified
+          path: build/
+          if-no-files-found: error
