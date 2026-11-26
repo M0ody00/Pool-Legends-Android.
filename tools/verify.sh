@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-Polish-4.1.0.apk
-PKG=com.ahmednasr.cuetour.polish
+APK=build/Classic-Cue-Tour-Elite-4.2.0.apk
+PKG=com.ahmednasr.cuetour.elite
 adb wait-for-device
 adb logcat -c
-cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I POLISH:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
+cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I POLISH:I ELITE:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
 trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -26,8 +26,8 @@ adb shell pm path "$PKG" | grep -q '^package:'
 if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
-seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I); grep -qE "$1" <<< "$logs"; }
-latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
+seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I ELITE:I); grep -qE "$1" <<< "$logs"; }
+latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I ELITE:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 assert_alive(){ local crash; crash=$(adb logcat -b crash -d); if grep -F "$PKG" <<< "$crash"; then echo "Application crashed"; return 1; fi; adb shell pidof "$PKG" | grep -Eq "[0-9]+"; }
@@ -81,12 +81,13 @@ tap(){
  local vp xy
  vp=$(adb logcat -d -s VCT:I | sed -n 's/.*VCT_VIEWPORT //p' | tail -n 1)
  test -n "$vp"
- xy=$(python3 - "$1" "$2" "$vp" <<'PY'
+ local screen; screen=$(latest VCT_SCREEN)
+ xy=$(python3 - "$1" "$2" "$vp" "$screen" <<'PY'
 import sys
 x,y,w,h=map(int,sys.argv[3].split())
 s=min(w/1280,h/720)
 assert s>0
-print(round(x+(w-1280*s)/2+float(sys.argv[1])*s),round(y+(h-720*s)/2+float(sys.argv[2])*s))
+print(round(x+(w-1280*s)/2+float(sys.argv[1])*s) if sys.argv[4]=="3" else round(x+float(sys.argv[1])*w/1280),round(y+(h-720*s)/2+float(sys.argv[2])*s))
 PY
 )
  echo "Touch logical $1 $2 -> physical $xy"
@@ -149,6 +150,20 @@ tap 80 45
 wait_current VCT_SCREEN 3
 game_tap 55 40
 tap 640 270
+# Drag white from opening spot (350,376) beyond the head string; engine clamps to left.
+vp=$(latest VCT_VIEWPORT); layout=$(latest GAME_LAYOUT)
+read -r ax ay bx by < <(python3 - "$vp" "$layout" <<'PY'
+import sys
+x,y,w,h=map(int,sys.argv[1].split())
+lw,_,bs=map(float,sys.argv[2].split())
+s=min(w/1280,h/720)
+ox=(lw-1280*bs)/2; oy=110-115*bs
+def pt(a,b):return round(x+(ox+a*bs)*s),round(y+(h-720*s)/2+(oy+b*bs)*s)
+print(*pt(350,376),*pt(720,300))
+PY
+)
+adb shell input swipe "$ax" "$ay" "$bx" "$by" 400
+wait_seen "PLACEMENT x=350 opening=true"
 game_tap 640 320
 wait_seen "DIRECT_AIM"
 game_tap 58 670
@@ -157,9 +172,8 @@ game_tap 58 670
 wait_seen "AIM_LOCK false"
 game_tap -58 43
 wait_seen "SPIN_OPEN"
-tap 686 322
+tap 724 300
 wait_seen "SPIN_SET [1-9][0-9] -[1-9][0-9]"
-tap 640 530
 wait_seen "SPIN_DONE"
 game_tap -58 105
 wait_seen "CUES_OPEN true"
