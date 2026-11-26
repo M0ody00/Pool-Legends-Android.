@@ -46,6 +46,12 @@ adb exec-out screencap -p > /tmp/axmol-home.png
 tap 770 854
 wait_event CLASSIC_NATIVE_CUE_LIST_RENDERED
 adb exec-out screencap -p > /tmp/axmol-cue-list.png
+tap 886 407
+wait_event 'AXMOL_BUTTON SAVE'
+tap 886 552
+wait_event 'AXMOL_BUTTON USE'
+tap 770 160
+wait_event 'AXMOL_BUTTON NEXT >'
 tap 65 64
 sleep 1
 tap 876 854
