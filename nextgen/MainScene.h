@@ -12,7 +12,7 @@ private:
  std::vector<Hit> buttons;
  std::array<float,162> state{};
  ax::Node *page=nullptr,*board=nullptr;
- ax::DrawNode *guide=nullptr;
+ ax::DrawNode *guide=nullptr,*powerFill=nullptr;
  ax::Sprite *cue=nullptr;
  ax::Label *status=nullptr,*powerText=nullptr;
  std::array<ax::Sprite*,25> balls{},shadows{};

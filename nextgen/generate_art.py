@@ -37,6 +37,7 @@ for i,col in enumerate([(25,102,78),(24,74,133),(105,34,61),(72,48,118),(128,87,
    for y in (19,501):d.polygon([(x,y-4),(x+4,y),(x,y+4),(x-4,y)],fill=(235,214,166))
  for y in (153,260,367):
   for x in (23,1137):d.polygon([(x,y-4),(x+4,y),(x,y+4),(x-4,y)],fill=(235,214,166))
+ save(im.copy(),'carom'+str(i))
  for x,y in [(56,46),(580,46),(1104,46),(56,474),(580,474),(1104,474)]:
   for r in range(31,0,-1):
    c=blend((97,67,43),(3,4,7),1-r/32);d.ellipse((x-r,y-r,x+r,y+r),fill=c)
@@ -69,3 +70,19 @@ for name,freq,duration in [('hit',920,.095),('pot',170,.22),('strike',480,.12)]:
  with wave.open(str(out/(name+'.wav')),'wb') as w:
   w.setparams((1,2,22050,0,'NONE','not compressed'))
   w.writeframes(b''.join(struct.pack('<h',int(14000*math.exp(-t*34/22050)*(math.sin(2*math.pi*freq*t/22050)*.7+rng.uniform(-.1,.1)))) for t in range(int(22050*duration))))
+
+# Mode-specific phenolic resin balls: snooker reds and six colors, unnumbered carom set.
+def unnumbered_ball(color):
+ im=Image.new('RGBA',(96,96)); px=im.load()
+ for y in range(96):
+  for x in range(96):
+   u=(x-47.5)/46;v=(y-47.5)/46;r=u*u+v*v
+   if r>1:continue
+   z=math.sqrt(1-r);light=max(0,-.4*u-.6*v+.7*z);spec=max(0,-.46*u-.55*v+.69*z)**35
+   px[x,y]=tuple(min(255,int(k*(.36+.68*light)+170*spec)) for k in color)+(255,)
+ return im
+snooker={0:(240,237,223),2:(246,204,28),3:(29,120,62),4:(119,69,36),5:(28,79,190),6:(236,105,155),7:(15,17,23)}
+for i in range(25):
+ save(unnumbered_ball(snooker.get(i,(178,20,28))),'snooker'+str(i))
+for i,c in {0:(240,237,223),1:(246,199,24),3:(178,20,28)}.items():
+ save(unnumbered_ball(c),'caromball'+str(i))

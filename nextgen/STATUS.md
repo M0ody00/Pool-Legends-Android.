@@ -6,3 +6,6 @@ Follow-up: native collection of all 269 alpha-cropped cue assets, local cue sele
 
 ## V5.1 integration candidate (unverified)
 Native graphics/difficulty/room/guide/music preferences, local cue favorites and filtered navigation, release-outside-power-lane cancellation, in-process live resume and settled-shot checkpoints; finished matches clear the old checkpoint. Cold restart during a shot restores the prior settled state, not mid-shot velocity. Changes require CI compilation and runtime checks; do not label as V6.0. No online work.
+
+## V5.2 visual/mode candidate (unverified)
+Distinct unnumbered snooker colors/red balls and yellow/red/white carom set, pocketless carom room variants, a live power meter, and accurate score display for snooker/carom. All are 2.5D rendered textures, not real-time 3D. Native rendering and runtime checks pending.
