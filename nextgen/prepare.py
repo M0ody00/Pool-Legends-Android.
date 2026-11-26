@@ -18,15 +18,17 @@ activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.re
 s=s.replace('WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES','WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER')
 activity.write_text(s)
 p=app/"AndroidManifest.xml";s=p.read_text();s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>');s=s.replace('xmlns:android="http://schemas.android.com/apk/res/android"','xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"')
-s=s.replace('android:allowBackup="true"','android:allowBackup="false"').replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/ic_launcher"')
+s=s.replace('android:installLocation="auto"','android:installLocation="internalOnly"').replace('android:allowBackup="true"','android:allowBackup="false"').replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/ic_launcher"')
 s=s.replace('</application>','<activity android:name="com.ahmednasr.velvetcuetour.MainActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="orientation|keyboardHidden|screenSize" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>\n    </application>');p.write_text(s)
 shutil.copytree(root/"app/src/main/res/drawable",app/"res/drawable",dirs_exist_ok=True)
-p=app/"build.gradle";s=p.read_text().replace('versionCode 1','versionCode 500').replace('versionName "1.0"','versionName "5.0.0-axmol-preview"').replace('minifyEnabled true','minifyEnabled false').replace('shrinkResources = true','shrinkResources = false');p.write_text(s)
+p=app/"build.gradle";s=p.read_text().replace('versionCode 1','versionCode 541').replace('versionName "1.0"','versionName "5.4.1-axmol-preview"').replace('minifyEnabled true','minifyEnabled false').replace('shrinkResources = true','shrinkResources = false');p.write_text(s)
 # Preserve the original archive path names and uncompressed audio entries for compatibility.
 with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
  for n in z.namelist():
   if n.startswith("assets/") and not n.endswith("/"):
    dest=project/"Content"/n[len("assets/"):];dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(z.read(n))
+ # Copy the metadata stored at the archive root into APK assets.
+ (project/"Content"/"asset-manifest.json").write_bytes(z.read("asset-manifest.json"))
 # Generate alpha-trimmed, horizontally oriented GPU sprites for every original cue.
 from PIL import Image
 import json

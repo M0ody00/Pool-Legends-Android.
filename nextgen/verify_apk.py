@@ -1,12 +1,17 @@
-import pathlib,zipfile,hashlib,sys,json
-p=pathlib.Path(sys.argv[1])
-with zipfile.ZipFile(p) as z:
- assert z.testzip() is None
- n=set(z.namelist())
- assert 'assets/elite/table0.png' in n and 'assets/elite/ball8.png' in n
- assert any(x.startswith('lib/arm64-v8a/') and x.endswith('.so') for x in n),'arm64 missing'
- assert any(x.startswith('lib/x86_64/') and x.endswith('.so') for x in n),'x86_64 missing'
- m=json.loads(z.read('assets/asset-manifest.json'))
- assert m['count']==1960
- assert all(hashlib.sha256(z.read(k)).hexdigest()==v for k,v in m['entries'].items())
+import pathlib,zipfile,hashlib,sys,json,re
+def validate(p):
+ with zipfile.ZipFile(p) as z:
+  assert z.testzip() is None,'ZIP CRC failure'
+  names=z.namelist();n=set(names)
+  assert len(names)==len(n),'duplicate ZIP entries'
+  assert {'AndroidManifest.xml','classes.dex','assets/asset-manifest.json','assets/elite/table0.png','assets/elite/ball8.png','assets/elite/3d/sphere.obj'}<=n,'missing core payload'
+  for abi in ('arm64-v8a','x86_64'):
+   assert any(x.startswith('lib/'+abi+'/') and x.endswith('/libCueNext.so') for x in n),abi+' game library missing'
+  m=json.loads(z.read('assets/asset-manifest.json'))
+  assert m['count']==1960 and len(m['entries'])==1960
+  assert m['source_sha256']=='9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193'
+  assert all(k.startswith('assets/') and k in n and hashlib.sha256(z.read(k)).hexdigest()==v for k,v in m['entries'].items()),'legacy asset hash mismatch'
+  assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m['entries'] if k.endswith('.mp3')),'MP3 compression breaks legacy playback'
+  assert len([k for k in n if re.fullmatch(r'assets/elite/cues/\d+\.png',k)])==269,'cue sprites missing'
  print('AXMOL_NATIVE_ABI_AND_LEGACY_ASSETS_VERIFIED')
+if __name__=='__main__':validate(pathlib.Path(sys.argv[1]))

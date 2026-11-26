@@ -25,8 +25,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'mesh validation failed' }
   axmol -p android -a 'arm64;x64' -d $project
   if ($LASTEXITCODE -ne 0) { throw 'Axmol Android build failed' }
-  $apk = Get-ChildItem "$project/proj.android/app/build/outputs/apk" -Recurse -Filter '*.apk' | Where-Object {$_.Name -notmatch 'unsigned|androidTest'} | Select-Object -First 1
-  if (!$apk) { throw 'No signed APK generated' }
-  New-Item -ItemType Directory -Force "$root/build" | Out-Null
-  Copy-Item $apk.FullName "$root/build/Classic-Cue-Tour-Axmol-5.0.0-preview.apk"
+  # Gradle's release APK is unsigned unless a keystore is configured.
+  # Discover the universal release APK by its actual contents, then align/sign/verify it.
+  python3 "$root/nextgen/package_apk.py" "$project" "$root/build/Classic-Cue-Tour-Axmol-5.4.1-preview.apk"
+  if ($LASTEXITCODE -ne 0) { throw 'APK packaging/signing verification failed' }
 } finally { Pop-Location }
