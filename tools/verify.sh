@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-Ultimate-2.0.0.apk
-PKG=com.ahmednasr.cuetour.ultimate
+APK=build/Classic-Cue-Tour-World-3.0.0.apk
+PKG=com.ahmednasr.cuetour.world
 adb wait-for-device
 adb logcat -c
 cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -142,8 +142,7 @@ wait_seen "SPIN_DONE"
 game_tap -58 105
 wait_seen "CUES_OPEN true"
 wait_current VCT_SCREEN 2
-adb exec-out screencap -p > /tmp/vct-cue-fan.png
-tap 1120 45
+adb exec-out screencap -p > /tmp/vct-cues-in-match.png
 tap 1130 563
 wait_seen "CUE_SELECTED 2"
 wait_current VCT_SCREEN 3
@@ -169,9 +168,13 @@ game_tap 55 40
 tap 640 413
 wait_current VCT_SCREEN 0
 change_state 1110 610 VCT_SCREEN 0 4
-tap 470 608
+tap 470 600
 wait_seen "SETTING 4"
 tap 470 608
+tap 630 120
+tap 860 205
+adb logcat -d -s WORLD:I | grep "SLIDER 0 "
+tap 1130 205
 change_state 80 45 VCT_SCREEN 4 0
 change_state 1110 60 VCT_SCREEN 0 6
 adb exec-out screencap -p > /tmp/vct-profile.png
