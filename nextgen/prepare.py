@@ -52,6 +52,7 @@ import subprocess
 subprocess.run([sys.executable,str(root/"nextgen/extract_classic_rooms.py"),str(root),str(project/"Content")],check=True)
 subprocess.run([sys.executable,str(root/"nextgen/compose_classic_tables.py"),str(root),str(project/"Content")],check=True)
 subprocess.run([sys.executable,str(root/"nextgen/prepare_classic_ui.py"),str(project/"Content")],check=True)
+subprocess.run([sys.executable,str(root/"nextgen/normalize_classic_audio.py"),str(project/"Content")],check=True)
 from PIL import Image, __version__ as pillow_version
 import json
 cache_key=hashlib.sha256(b"cue-original-alpha14-rotate270-v1"+pillow_version.encode()+b"9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193").hexdigest()

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG="${AXMOL_PACKAGE:-com.ahmednasr.cuetour.nextgen}"
-trap 'adb logcat -d > /tmp/axmol-device.log; adb exec-out screencap -p > /tmp/axmol-final.png; adb shell dumpsys window > /tmp/axmol-windows.txt; adb logcat -d -s AXCUE:V AndroidRuntime:E | tail -150' EXIT
+trap 'rc=$?; set +e; adb logcat -d > /tmp/axmol-device.log; adb logcat -b crash -d > /tmp/axmol-crash.log; adb exec-out screencap -p > /tmp/axmol-final.png; adb shell dumpsys window > /tmp/axmol-windows.txt; adb logcat -d -s AXCUE:V AndroidRuntime:E | tail -150; tail -100 /tmp/axmol-crash.log; exit "$rc"' EXIT
 # Android 15 shows a first-run immersive confirmation that captures all touches.
 # Suppress this emulator-only system tutorial; never bypass an in-game check.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -10,8 +10,17 @@ adb shell wm dismiss-keyguard || true
 adb install build/*.apk
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-wait_event(){ for i in $(seq 1 "${2:-60}"); do if adb logcat -d -s AXCUE:I | grep -F "$1" >/dev/null; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
+app_pid=""
+check_alive(){
+ if [ -n "$app_pid" ]; then
+  local current; current="$(adb shell pidof "$PKG" | tr -d '\r')" || true
+  if [ "$current" != "$app_pid" ]; then echo "APP_DIED expected=$app_pid actual=$current"; adb logcat -b crash -d; exit 1; fi
+ fi
+}
+wait_event(){ for i in $(seq 1 "${2:-60}"); do check_alive; if adb logcat -d -s AXCUE:I | grep -F "$1" >/dev/null; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
 wait_event AXMOL_SCENE_READY
+app_pid="$(adb shell pidof "$PKG" | tr -d '\r')"
+test -n "$app_pid"
 wait_event AXMOL_SURFACE
 # If the system tutorial still appears, acknowledge the actual overlay button
 # using its accessible bounds, and require focus to return to the game.
@@ -108,6 +117,6 @@ wait_event 'AXMOL_BUTTON 3D VIEW'
 wait_event AXMOL_3D_MESH_READY
 sleep 2
 adb exec-out screencap -p > /tmp/axmol-3d-replay.png
-adb shell pidof "$PKG"
+check_alive
 if adb logcat -b crash -d | grep -F "$PKG"; then exit 1; fi
 echo AXMOL_NATIVE_PLAY_SMOKE_PASSED

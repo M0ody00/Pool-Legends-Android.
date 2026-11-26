@@ -1,4 +1,5 @@
-import pathlib,zipfile,hashlib,sys,json,re
+import pathlib,zipfile,hashlib,sys,json,re,io,wave
+from normalize_classic_audio import SOUNDS
 from build_mode import ABIS
 def validate(p,abis=ABIS):
  with zipfile.ZipFile(p) as z:
@@ -24,5 +25,16 @@ def validate(p,abis=ABIS):
   assert all(hashlib.sha256(z.read('assets/classic/tables/'+k)).hexdigest()==v for k,v in tables.items()),'classic table hashes differ'
   ui=json.loads(z.read('assets/classic/ui/manifest.json'))
   assert len(ui)==19 and all(hashlib.sha256(z.read('assets/classic/ui/'+k)).hexdigest()==v for k,v in ui.items()),'classic UI asset hash mismatch'
+  audio=json.loads(z.read('assets/classic/audio/manifest.json'))
+  assert set(audio)==set(SOUNDS),'original effect inventory mismatch'
+  for name,entry in audio.items():
+   source='assets/Sounds and Music/Sounds/'+name+'.mp3'
+   data=z.read('assets/classic/audio/'+name+'.wav')
+   assert entry['source_sha256']==m['entries'][source],'effect source provenance mismatch'
+   assert hashlib.sha256(data).hexdigest()==entry['pcm_sha256'],'PCM hash mismatch'
+   with wave.open(io.BytesIO(data),'rb') as w:
+    assert w.getcomptype()=='NONE' and w.getsampwidth()==2 and w.getnchannels() in (1,2)
+    assert 8000<=w.getframerate()<=48000 and 0<w.getnframes()<=w.getframerate()*30
+    assert len(w.readframes(w.getnframes()))==w.getnframes()*w.getnchannels()*2
  print('AXMOL_NATIVE_ABI_AND_LEGACY_ASSETS_VERIFIED')
 if __name__=='__main__':validate(pathlib.Path(sys.argv[1]))

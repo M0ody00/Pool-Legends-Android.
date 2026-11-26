@@ -1,10 +1,5 @@
 name: Axmol test-only recovery (no rebuild)
 on:
-  push:
-    branches: [rapid-v55]
-    paths:
-      - '.github/workflows/axmol-retest.yml'
-      - 'nextgen/smoke.sh'
   workflow_dispatch:
 permissions:
   contents: read

@@ -130,6 +130,8 @@ jobs:
           grep -q ENGINE_TESTS_PASSED=1057 /tmp/axmol-physics.log
       - name: Prepare tools
         run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          ffmpeg -version | sed -n '1p'
           python3 -m pip install --break-system-packages pillow
           python3 nextgen/test_classic_rooms.py
           python3 -m py_compile nextgen/*.py

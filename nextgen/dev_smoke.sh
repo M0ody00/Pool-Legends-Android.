@@ -6,7 +6,7 @@ bash nextgen/smoke.sh
 adb shell am force-stop "$PKG"
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-wait_event(){ for i in $(seq 1 30); do if adb logcat -d -s AXCUE:I | grep -q "$1"; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
+wait_event(){ for i in $(seq 1 30); do if adb logcat -d -s AXCUE:I | grep -F "$1" >/dev/null; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
 wait_event AXMOL_SCENE_READY
 # Disposable AOSP CI emulator only: use root ADB to place the fixture in scoped storage.
 adb root
@@ -23,4 +23,5 @@ adb push /tmp/rapid.properties "$dir/rapid.properties"
 wait_event AXMOL_DEV_CONFIG_REJECTED
 adb shell rm "$dir/rapid.properties"
 adb shell pidof "$PKG"
+if adb logcat -b crash -d | grep -F "$PKG"; then exit 1; fi
 echo DEV_HOT_RELOAD_SMOKE_PASSED
