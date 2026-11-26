@@ -57,6 +57,43 @@ fixed_tap(){ local x=$1 y=$2; tap $((x*1000*h/(720*w))) $((1000-y*1000/720)); }
 swipe(){ adb shell input swipe $((ox+w*$1/1000)) $((oy+h*$2/1000)) $((ox+w*$3/1000)) $((oy+h*$4/1000)) 650; }
 wait_event CLASSIC_NATIVE_HOME_RENDERED
 adb exec-out screencap -p > /tmp/axmol-home.png
+classic_tap 1000 36 230 52
+wait_event CLASSIC_NATIVE_PROFILE_RENDERED
+adb exec-out screencap -p > /tmp/axmol-profile.png
+classic_tap 75 222 84 50
+wait_event 'AXMOL_BUTTON ICON'
+classic_tap 28 22 110 48
+classic_tap 60 526 300 64
+wait_event 'CLASSIC_NATIVE_CHALLENGES_RENDERED 1'
+adb exec-out screencap -p > /tmp/axmol-career.png
+classic_tap 28 22 110 48
+classic_tap 380 526 300 64
+wait_event 'CLASSIC_NATIVE_CHALLENGES_RENDERED 2'
+adb exec-out screencap -p > /tmp/axmol-tricks.png
+classic_tap 70 307 228 40
+wait_event 'CLASSIC_NATIVE_MODE kind=2 level=0'
+wait_event AXMOL_MATCH_RENDERED
+fixed_tap 62 678
+classic_tap 28 22 110 48
+classic_tap 380 268 300 62
+wait_event CLASSIC_NATIVE_WORLD_RENDERED
+adb exec-out screencap -p > /tmp/axmol-world-hub.png
+classic_tap 56 218 352 47
+wait_event 'CLASSIC_NATIVE_CHALLENGES_RENDERED 6'
+adb exec-out screencap -p > /tmp/axmol-world-tour.png
+classic_tap 28 22 110 48
+classic_tap 872 405 352 47
+wait_event CLASSIC_NATIVE_ACADEMY_RENDERED
+adb exec-out screencap -p > /tmp/axmol-academy.png
+classic_tap 28 22 110 48
+classic_tap 464 592 352 47
+wait_event CLASSIC_NATIVE_HISTORY_RENDERED
+classic_tap 28 22 110 48
+classic_tap 872 592 352 47
+wait_event CLASSIC_NATIVE_ACHIEVEMENTS_RENDERED
+classic_tap 28 22 110 48
+classic_tap 28 22 110 48
+adb logcat -c
 classic_tap 730 581 250 68
 wait_event 'AXMOL_BUTTON CUES'
 wait_event CLASSIC_NATIVE_CUE_LIST_RENDERED
@@ -65,7 +102,18 @@ classic_tap 1040 271 190 44
 wait_event 'AXMOL_BUTTON SAVE'
 classic_tap 1040 369 190 57
 wait_event 'AXMOL_BUTTON USE'
+classic_tap 1098 21 155 50
+wait_event 'AXMOL_BUTTON SORT'
 classic_tap 955 91 298 48
+wait_event 'AXMOL_BUTTON CLASSIC'
+classic_tap 28 91 298 48
+classic_tap 48 217 744 80
+wait_event CLASSIC_NATIVE_CUE_INSPECT_RENDERED
+adb exec-out screencap -p > /tmp/axmol-cue-inspect.png
+classic_tap 55 595 220 65
+wait_event 'AXMOL_BUTTON DETAIL'
+classic_tap 28 22 110 48
+classic_tap 1098 689 150 28
 wait_event 'AXMOL_BUTTON NEXT >'
 classic_tap 28 22 110 48
 wait_event 'AXMOL_BUTTON BACK'

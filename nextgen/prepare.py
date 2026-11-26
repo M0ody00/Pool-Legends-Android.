@@ -25,7 +25,7 @@ p.write_text(s)
 p=target/"MainActivity.java";s=p.read_text()
 needle="game=new TourView(this,a);setContentView(game);"
 assert needle in s
-s=s.replace(needle,"game=new TourView(this,a);int initial=getIntent().getIntExtra(\"classicStartScreen\",0);if(initial==6||initial==7||initial==8||initial==9||initial==4||initial==5||initial==15||initial==16||initial==17)game.screen=initial;setContentView(game);")
+s=s.replace(needle,"game=new TourView(this,a);int initial=getIntent().getIntExtra(\"classicStartScreen\",0);if(initial==6||initial==7||initial==8||initial==9||initial==4||initial==5||initial==15||initial==16||initial==17)game.screen=initial;else if(initial==19)game.startWorld(9,0);setContentView(game);")
 s=s.replace("dead=true;if(game!=null)game.close();","dead=true;NativeBridge.classicClosed();if(game!=null)game.close();");p.write_text(s)
 activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        com.ahmednasr.velvetcuetour.NativeBridge.attach(this);')
 # Keep UI in the safe area of camera cutouts.
