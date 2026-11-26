@@ -26,14 +26,18 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/Classic-Cue-Tour-Standalone-1.0.0.apk
+APK=build/Classic-Cue-Tour-OPPO-Compatible-1.1.0.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
 "$BT/aapt" dump badging "$APK" | tee /tmp/vct-manifest.log
-grep -q "package: name='com.ahmednasr.classicstandalone'" /tmp/vct-manifest.log
+grep -q "package: name='com.ahmednasr.cuetour.compat'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
+grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
+grep -q "versionCode='110'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
+grep -q "Verified using v1 scheme (JAR signing): true" /tmp/vct-signature.log
+grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/vct-signature.log
 unzip -tq "$APK"
 python3 - "$APK" <<'PY'
 import zipfile,sys
@@ -50,4 +54,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
 
-(cd build && sha256sum Classic-Cue-Tour-Standalone-1.0.0.apk > SHA256SUMS.txt)
+(cd build && sha256sum Classic-Cue-Tour-OPPO-Compatible-1.1.0.apk > SHA256SUMS.txt)

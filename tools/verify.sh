@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-Standalone-1.0.0.apk
-PKG=com.ahmednasr.classicstandalone
+APK=build/Classic-Cue-Tour-OPPO-Compatible-1.1.0.apk
+PKG=com.ahmednasr.cuetour.compat
 adb wait-for-device
 adb logcat -c
 cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -9,7 +9,11 @@ trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm dismiss-keyguard || true
-adb install --no-streaming "$APK" | tee /tmp/vct-install.log
+# Require a clean package identity. The previous standalone APK must not conflict.
+if adb shell pm path "$PKG" | grep -q '^package:'; then echo "Expected clean install"; exit 1; fi
+adb push "$APK" /data/local/tmp/cuetour-clean.apk
+adb shell pm install /data/local/tmp/cuetour-clean.apk | tee /tmp/vct-install.log
+adb shell rm /data/local/tmp/cuetour-clean.apk
 grep -q '^Success' /tmp/vct-install.log
 adb shell pm path "$PKG" | grep -q '^package:'
 if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
@@ -82,4 +86,10 @@ adb push "$APK" /data/local/tmp/velvet.apk
 adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
 grep -q '^Success' /tmp/vct-pm-install.log
 adb shell rm /data/local/tmp/velvet.apk
+# Remove only the test app on the disposable emulator and verify a second clean install.
+adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
+grep -q '^Success' /tmp/vct-uninstall.log
+adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
+grep -q '^Success' /tmp/vct-clean-reinstall.log
+echo CLEAN_INSTALL_REINSTALL_PASSED
 echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
