@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-Champion-4.0.0.apk
-PKG=com.ahmednasr.cuetour.champion
+APK=build/Classic-Cue-Tour-Polish-4.1.0.apk
+PKG=com.ahmednasr.cuetour.polish
 adb wait-for-device
 adb logcat -c
-cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
+cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I POLISH:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
 trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -26,8 +26,8 @@ adb shell pm path "$PKG" | grep -q '^package:'
 if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
-seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I); grep -qE "$1" <<< "$logs"; }
-latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
+seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I); grep -qE "$1" <<< "$logs"; }
+latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I POLISH:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 assert_alive(){ local crash; crash=$(adb logcat -b crash -d); if grep -F "$PKG" <<< "$crash"; then echo "Application crashed"; return 1; fi; adb shell pidof "$PKG" | grep -Eq "[0-9]+"; }
@@ -114,6 +114,13 @@ tap 1130 290
 wait_seen "FAVORITE 0 true"
 tap 1130 397
 wait_seen "CUE_SELECTED 1"
+tap 420 410
+wait_seen "CUE_INSPECT 1"
+wait_current VCT_SCREEN 18
+adb exec-out screencap -p > /tmp/vct-cue-inspect.png
+tap 160 625
+tap 405 625
+change_state 80 45 VCT_SCREEN 18 2
 adb exec-out screencap -p > /tmp/vct-cue-list.png
 change_state 80 45 VCT_SCREEN 2 0
 change_state 210 468 VCT_SCREEN 0 1
@@ -133,11 +140,14 @@ print(round(x+(w+a*s if a<0 else a*s)),round(y+(h-720*s)/2+b*s))
 PY
 }
 game_tap(){ require_game_focus; local xy; xy=$(game_point "$1" "$2"); adb shell input tap $xy; }
-game_tap 55 105
+game_tap 55 40
+tap 720 485
 wait_seen "MATCH_OPTIONS_OPEN"
 wait_current VCT_SCREEN 4
 tap 80 45
 wait_current VCT_SCREEN 3
+game_tap 55 40
+tap 640 270
 game_tap 640 320
 wait_seen "DIRECT_AIM"
 game_tap 58 670
@@ -163,6 +173,10 @@ adb shell input swipe $a $b 650
 wait_seen "PULL_RELEASE"
 wait_seen "SHOT_PARAMS power=[6-9][0-9] spin=[1-9][0-9],-[1-9][0-9]"
 wait_seen "SOUND_PLAY id=3 stream=[1-9][0-9]*"
+game_tap -58 105
+wait_current VCT_SCREEN 2
+adb exec-out screencap -p > /tmp/vct-cues-during-motion.png
+change_state 80 45 VCT_SCREEN 2 3
 sleep 5
 assert_alive
 adb exec-out screencap -p > /tmp/vct-shot.png

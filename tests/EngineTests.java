@@ -21,5 +21,6 @@ public final class EngineTests {
  e.reset(10);check(e.balls.size()==11&&e.low()==1,"ten rack");e.reset(3);check(e.balls.size()==3,"carom rack");e.caromContacts=7;e.finish();check(e.score[0]==1,"three cushion scoring");e.reset(8);Coach.Plan plan=Coach.plan(e);check(plan==null||Double.isFinite(plan.angle),"coach bounded");
  e.reset(8);e.advancedStroke=true;e.elevation=.4;e.shoot(0,.7,0,0);e.advance(.05);check(e.white().z>0,"jump elevation");
  for(int n=0;n<800;n++){e.reset(n%3==0?10:n%3==1?8:9);double theta=(n%31)*.20;check(e.shoot(theta,.02+(n%97)/100.0,(n%5-2)*.25,(n%7-3)*.2),"finite sweep "+n);for(int j=0;j<12;j++)e.advance(Engine.STEP);for(Engine.Ball ball:e.balls)if(!Double.isFinite(ball.x+ball.y+ball.vx+ball.vy))throw new AssertionError("invalid sweep");}
+ e.reset(8);e.player=1;Engine.Ball pb=e.ball(1);pb.x=Engine.POCKETS[1][0];pb.y=Engine.POCKETS[1][1];e.shoot(0,.1,0,0);e.advance(Engine.STEP);check(e.potOwner[1]==1&&!pb.live&&e.pottedCount(1)==1,"pocket ownership before group assignment");String ledger=e.potLedger();e.readPotLedger("");check(e.potOwner[1]==-1,"empty ownership remains unknown");e.readPotLedger(ledger);check(e.potOwner[1]==1,"ownership restore");e.respot(1);check(e.potOwner[1]==-1&&e.pottedCount(1)==0,"respot removes ownership");
  System.out.println("ENGINE_TESTS_PASSED="+count);}
 }

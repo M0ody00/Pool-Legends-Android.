@@ -40,6 +40,9 @@ public final class ClassicAssets implements Closeable{
  }
  Bitmap image(String n){String key="png:"+n;Bitmap old=images.get(key);if(old!=null)return old;try{byte[] data=read(HD+n,8*1024*1024);Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length);if(b!=null)images.put(key,b);return b;}catch(IOException ex){return null;}}
  Bitmap cue(int i){return image(cues.get(i));}
+ final Map<Integer,Rect> cueBounds=new HashMap<>();
+ Rect cueBounds(int id){Rect cached=cueBounds.get(id);if(cached!=null)return cached;Bitmap b=cue(id);if(b==null)return new Rect(0,0,1,1);int w=b.getWidth(),h=b.getHeight(),l=w,t=h,r=0,bot=0;int[] row=new int[w];for(int y=0;y<h;y++){b.getPixels(row,0,w,0,y,w,1);for(int x=0;x<w;x++)if((row[x]>>>24)>14){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);bot=Math.max(bot,y+1);}}Rect box=r>l&&bot>t?new Rect(l,t,r,bot):new Rect(0,0,w,h);cueBounds.put(id,box);return box;}
+
  static int[] nums(String s){Matcher m=Pattern.compile("-?\\d+(?:\\.\\d+)?").matcher(s);ArrayList<Integer> v=new ArrayList<>();while(m.find())v.add((int)Float.parseFloat(m.group()));int[] a=new int[v.size()];for(int i=0;i<a.length;i++)a[i]=v.get(i);return a;}
  static final class Frame{int[] rect,source,trim;boolean rotated;}
  final Map<String,Map<String,Frame>> meta=new HashMap<>();
