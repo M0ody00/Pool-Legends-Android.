@@ -1,0 +1,26 @@
+package com.ahmednasr.velvetcuetour;
+import android.app.Activity;
+import android.content.*;
+import android.util.Log;
+import java.lang.ref.WeakReference;
+/** Render thread owns the existing deterministic Java rules/physics. JNI exposes one bounded frame. */
+public final class NativeBridge {
+ private static final Engine e=new Engine();
+ private static WeakReference<Activity> activity=new WeakReference<>(null);
+ private static int opponent=1,difficulty=1; private static double wait=0;
+ private static final float[] frame=new float[12+25*6]; private static boolean initialized=false;
+ public static void attach(Activity a){activity=new WeakReference<>(a);}
+ public static void reset(int mode,int opp,int diff){if(mode!=8&&mode!=9&&mode!=10&&mode!=6&&mode!=3)mode=8;e.reset(mode);opponent=opp;difficulty=Math.max(0,Math.min(3,diff));wait=0;initialized=true;Log.i("AXCUE","NATIVE_MATCH mode="+mode);}
+ public static float[] step(float dt){if(!initialized)reset(8,1,1);dt=Math.max(0,Math.min(.07f,dt));if(e.moving){e.advance(dt);wait=0;}else if(e.winner<0&&opponent==1&&e.player==1){wait+=dt;if(wait>.65){double[] a=e.cpu(difficulty);if(e.mode==10){Coach.Plan p=Coach.plan(e);if(p!=null){e.calledBall=p.ball;e.calledPocket=p.pocket;a[0]=p.angle;a[1]=p.power;}}e.shoot(a[0],a[1],0,0);wait=0;}}else if(opponent==0&&e.winner<0)e.player=0;
+ frame[0]=e.mode;frame[1]=e.player;frame[2]=e.moving?1:0;frame[3]=e.winner;frame[4]=e.openingPlacement()?1:0;frame[5]=e.ballInHand?1:0;frame[6]=(float)e.openingLimit();frame[7]=e.turn;frame[8]=e.pottedCount(0);frame[9]=e.pottedCount(1);frame[10]=e.impacts;frame[11]=e.pockets;
+ java.util.Arrays.fill(frame,12,frame.length,0);float t=e.moving?(float)Math.max(0,Math.min(1,e.accumulator/Engine.STEP)):1;
+ for(Engine.Ball b:e.balls){int i=12+b.id*6;frame[i]=b.live?1:0;frame[i+1]=(float)(b.prevX+(b.x-b.prevX)*t);frame[i+2]=(float)(b.prevY+(b.y-b.prevY)*t);frame[i+3]=(float)b.rotation;frame[i+4]=(float)b.z;frame[i+5]=e.potOwner[b.id]+1;}
+ return frame;}
+ public static boolean shoot(float a,float p,float sx,float sy){if(opponent==1&&e.player==1)return false;if(e.mode==10&&e.calledPocket<0)return false;boolean ok=e.shoot(a,p,sx,sy);if(ok)Log.i("AXCUE","NATIVE_SHOT");return ok;}
+ public static boolean place(float x,float y){if(opponent==1&&e.player==1)return false;boolean ok=e.place(e.openingPlacement()?Math.min(e.openingLimit(),x):x,y);if(ok)Log.i("AXCUE","NATIVE_PLACE");return ok;}
+ public static void callPocket(int i){if(i>=0&&i<6&&!e.moving){e.calledPocket=i;e.calledBall=e.low();}}
+ public static float[] coach(){Coach.Plan p=Coach.plan(e);return p==null?new float[0]:new float[]{(float)p.angle,(float)p.power};}
+ public static void legacy(){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->a.startActivity(new Intent(a,MainActivity.class)));}
+ public static void save(){Activity a=activity.get();if(a!=null&&!e.moving&&initialized&&e.winner<0)a.getSharedPreferences("axmol_offline",0).edit().putString("state",MatchState.write(e)).putString("ledger",e.potLedger()).putInt("opponent",opponent).putInt("difficulty",difficulty).apply();}
+ public static int resume(){Activity a=activity.get();if(a==null)return -1;try{android.content.SharedPreferences p=a.getSharedPreferences("axmol_offline",0);String s=p.getString("state","");if(s.isEmpty())return -1;MatchState.read(e,s);e.readPotLedger(p.getString("ledger",""));for(Engine.Ball b:e.balls){b.prevX=b.x;b.prevY=b.y;}opponent=p.getInt("opponent",1);difficulty=p.getInt("difficulty",1);initialized=true;wait=0;return opponent;}catch(Exception ex){return -1;}}
+}
