@@ -4,7 +4,7 @@ APK=build/Classic-Cue-Tour-Champion-4.0.0.apk
 PKG=com.ahmednasr.cuetour.champion
 adb wait-for-device
 adb logcat -c
-cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
+cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
 trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -26,8 +26,8 @@ adb shell pm path "$PKG" | grep -q '^package:'
 if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
-seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I); grep -qE "$1" <<< "$logs"; }
-latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
+seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I); grep -qE "$1" <<< "$logs"; }
+latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I CHAMPION:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 assert_alive(){ local crash; crash=$(adb logcat -b crash -d); if grep -F "$PKG" <<< "$crash"; then echo "Application crashed"; return 1; fi; adb shell pidof "$PKG" | grep -Eq "[0-9]+"; }

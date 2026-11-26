@@ -20,6 +20,6 @@ public final class EngineTests {
  e.reset(8);e.shoot(0,.6,0,0);e.first=1;e.rail=true;e.ball(8).live=false;e.sunk.add(8);e.finish();check(e.winner<0&&e.ball(8).live,"eight on break respotted");
  e.reset(10);check(e.balls.size()==11&&e.low()==1,"ten rack");e.reset(3);check(e.balls.size()==3,"carom rack");e.caromContacts=7;e.finish();check(e.score[0]==1,"three cushion scoring");e.reset(8);Coach.Plan plan=Coach.plan(e);check(plan==null||Double.isFinite(plan.angle),"coach bounded");
  e.reset(8);e.advancedStroke=true;e.elevation=.4;e.shoot(0,.7,0,0);e.advance(.05);check(e.white().z>0,"jump elevation");
- for(int n=0;n<800;n++){e.reset(n%3==0?10:n%3==1?8:9);double a=(n%31)*.20;check(e.shoot(a,.02+(n%97)/100.0,(n%5-2)*.25,(n%7-3)*.2),"finite sweep "+n);for(int j=0;j<12;j++)e.advance(Engine.STEP);for(Engine.Ball ball:e.balls)if(!Double.isFinite(ball.x+ball.y+ball.vx+ball.vy))throw new AssertionError("invalid sweep");}
+ for(int n=0;n<800;n++){e.reset(n%3==0?10:n%3==1?8:9);double theta=(n%31)*.20;check(e.shoot(theta,.02+(n%97)/100.0,(n%5-2)*.25,(n%7-3)*.2),"finite sweep "+n);for(int j=0;j<12;j++)e.advance(Engine.STEP);for(Engine.Ball ball:e.balls)if(!Double.isFinite(ball.x+ball.y+ball.vx+ball.vy))throw new AssertionError("invalid sweep");}
  System.out.println("ENGINE_TESTS_PASSED="+count);}
 }
