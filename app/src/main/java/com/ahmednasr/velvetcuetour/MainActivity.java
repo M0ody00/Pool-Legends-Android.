@@ -22,5 +22,6 @@ public final class MainActivity extends Activity {
  @Override protected void onResume(){super.onResume();if(game!=null)game.resumeAudio();}
  @Override protected void onPause(){if(game!=null)game.pauseAudio();super.onPause();}
  @Override protected void onDestroy(){dead=true;if(game!=null)game.close();if(assets!=null)try{assets.close();}catch(Exception ignored){}super.onDestroy();}
+ @Override protected void onActivityResult(int request,int result,android.content.Intent data){super.onActivityResult(request,result,data);if(request==404&&game!=null)game.exportResult(result==RESULT_OK&&data!=null?data.getData():null);}
  @Override public void onBackPressed(){if(game==null||!game.goBack())super.onBackPressed();}
 }
