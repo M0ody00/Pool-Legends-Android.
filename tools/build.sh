@@ -10,8 +10,9 @@ javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java te
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=240 /tmp/vct-engine.log
 mkdir -p work/server
-javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java
-PORT=18080 java -cp work/server com.ahmednasr.velvetcuetour.WorldServer > /tmp/vct-server.log 2>&1 &
+javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
+java -cp work/server com.ahmednasr.velvetcuetour.WorldAccountTests | tee /tmp/vct-account-test.log
+WORLD_DATA="$RUNNER_TEMP/world-test-data" PORT=18080 java -cp work/server com.ahmednasr.velvetcuetour.WorldServer > /tmp/vct-server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 python3 tests/test_world_server.py http://127.0.0.1:18080 | tee /tmp/vct-server-test.log

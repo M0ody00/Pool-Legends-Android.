@@ -28,4 +28,17 @@ assert q['state']==s['state'] and q['rev']==s['rev']
 assert post(op='shot',token=a['token'],**args)['ok']=='0'
 c=post(op='quick');d=post(op='quick')
 assert c['room']==d['room'] and c['seat']=='0' and d['seat']=='1'
+import base64
+alice=post(op='register',name='Alice_Test')
+bob=post(op='register',name='Bob_Test')
+assert alice['ok']=='1' and bob['ok']=='1'
+assert post(op='register',name='Alice_Test')['ok']=='0'
+assert post(op='account',accountToken=alice['accountToken'])['rating']=='1000'
+assert post(op='account',accountToken='0'*48)['ok']=='0'
+blob=base64.urlsafe_b64encode(b'{"xp":23}').decode()
+assert post(op='cloudSave',accountToken=alice['accountToken'],blob=blob)['ok']=='1'
+assert post(op='cloudLoad',accountToken=alice['accountToken'])['blob']==blob
+assert post(op='cloudLoad',accountToken=bob['accountToken'])['blob']==''
+assert post(op='ranking')['row0'].startswith('1 | ')
+assert post(op='league')['week']
 print('WORLD_SERVER_PROTOCOL_PASSED')
