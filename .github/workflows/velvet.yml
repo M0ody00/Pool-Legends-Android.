@@ -15,6 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Preflight shell and fixture syntax
+        run: |
+          bash -n tools/build.sh
+          bash -n tools/verify.sh
+          python3 -m py_compile tools/make_fixture.py
       - name: Ensure Android build tools
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"

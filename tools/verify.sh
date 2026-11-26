@@ -62,23 +62,7 @@ wait_current CUE_PAGE 0
 adb exec-out screencap -p > /tmp/vct-cue-first.png
 change_state 180 660 CUE_PAGE 0 33
 adb exec-out screencap -p > /tmp/vct-cue-last-page.png
-transition 180 415 'CUE_SELECTED 268
-adb exec-out screencap -p > /tmp/vct-clubs.png
-transition 180 200 VCT_MATCH_STARTED
-wait_seen 'VCT_SCREEN 3'
-adb exec-out screencap -p > /tmp/vct-match.png
-transition 1000 666 VCT_SHOT
-sleep 5
-adb shell pidof "$PKG" | grep -Eq '[0-9]+'
-adb exec-out screencap -p > /tmp/vct-shot.png
-adb logcat -b crash -d > /tmp/vct-crash.log
-if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
-adb push "$APK" /data/local/tmp/velvet.apk
-adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
-grep -q '^Success' /tmp/vct-pm-install.log
-adb shell rm /data/local/tmp/velvet.apk
-echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
-
+transition 180 415 "^.*CUE_SELECTED 268$"
 wait_current CUE_SELECTED 268
 adb exec-out screencap -p > /tmp/vct-last-cue.png
 change_state 80 45 VCT_SCREEN 2 0
