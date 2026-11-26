@@ -99,77 +99,35 @@ PY
  adb shell input tap $xy
 }
 game_tap -61 460
-wait_seen 'POWER_SET 1[0-9]
-adb exec-out screencap -p > /tmp/vct-match.png
-game_tap -61 618
-wait_seen VCT_SHOT
-wait_seen 'SHOT_PARAMS power=8[0-9] spin=[1-9][0-9],-[1-9][0-9]'
-wait_seen 'SOUND_PLAY id=3 stream=[1-9][0-9]*'
-assert_alive
-sleep 5
-assert_alive
-adb exec-out screencap -p > /tmp/vct-shot.png
-adb logcat -b crash -d > /tmp/vct-crash.log
-if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
-adb push "$APK" /data/local/tmp/velvet.apk
-adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
-grep -q '^Success' /tmp/vct-pm-install.log
-adb shell rm /data/local/tmp/velvet.apk
-# Remove only the test app on the disposable emulator and verify a second clean install.
-adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
-grep -q '^Success' /tmp/vct-uninstall.log
-adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
-grep -q '^Success' /tmp/vct-clean-reinstall.log
-echo CLEAN_INSTALL_REINSTALL_PASSED
-echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
-
+wait_seen "POWER_SET 1[0-9]$"
 game_tap -61 220
-wait_seen 'POWER_SET 8[0-9]
-adb exec-out screencap -p > /tmp/vct-match.png
-game_tap -61 618
-wait_seen VCT_SHOT
-wait_seen 'SOUND_PLAY .*stream=[1-9]'
-sleep 5
-adb shell pidof "$PKG" | grep -Eq '[0-9]+'
-adb exec-out screencap -p > /tmp/vct-shot.png
-adb logcat -b crash -d > /tmp/vct-crash.log
-if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
-adb push "$APK" /data/local/tmp/velvet.apk
-adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
-grep -q '^Success' /tmp/vct-pm-install.log
-adb shell rm /data/local/tmp/velvet.apk
-# Remove only the test app on the disposable emulator and verify a second clean install.
-adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
-grep -q '^Success' /tmp/vct-uninstall.log
-adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
-grep -q '^Success' /tmp/vct-clean-reinstall.log
-echo CLEAN_INSTALL_REINSTALL_PASSED
-echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
-
+wait_seen "POWER_SET 8[0-9]$"
 game_tap -61 53
-wait_seen 'SPIN_OPEN'
+wait_seen "SPIN_OPEN"
 tap 686 322
-wait_seen 'SPIN_SET [1-9][0-9] -[1-9][0-9]'
+wait_seen "SPIN_SET [1-9][0-9] -[1-9][0-9]$"
 tap 640 507
-wait_seen 'SPIN_DONE'
+wait_seen "SPIN_DONE"
 assert_alive
 adb exec-out screencap -p > /tmp/vct-match.png
 game_tap -61 618
-wait_seen VCT_SHOT
-wait_seen 'SOUND_PLAY .*stream=[1-9]'
+wait_seen "VCT_SHOT"
+wait_seen "SHOT_PARAMS power=8[0-9] spin=[1-9][0-9],-[1-9][0-9]$"
+wait_seen "SOUND_PLAY id=3 stream=[1-9][0-9]*$"
 sleep 5
-adb shell pidof "$PKG" | grep -Eq '[0-9]+'
+assert_alive
 adb exec-out screencap -p > /tmp/vct-shot.png
+adb logcat -d -s VCT:I CLASSIC:I > /tmp/vct-interaction.log
+python3 tools/check_interaction.py /tmp/vct-interaction.log
 adb logcat -b crash -d > /tmp/vct-crash.log
 if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
 adb push "$APK" /data/local/tmp/velvet.apk
 adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
-grep -q '^Success' /tmp/vct-pm-install.log
+grep -q "^Success" /tmp/vct-pm-install.log
 adb shell rm /data/local/tmp/velvet.apk
-# Remove only the test app on the disposable emulator and verify a second clean install.
 adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
-grep -q '^Success' /tmp/vct-uninstall.log
+grep -q "^Success" /tmp/vct-uninstall.log
 adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
-grep -q '^Success' /tmp/vct-clean-reinstall.log
+grep -q "^Success" /tmp/vct-clean-reinstall.log
 echo CLEAN_INSTALL_REINSTALL_PASSED
 echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED

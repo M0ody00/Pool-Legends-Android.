@@ -19,7 +19,13 @@ jobs:
         run: |
           bash -n tools/build.sh
           bash -n tools/verify.sh
-          python3 -m py_compile tools/pack_assets.py tools/embed_assets.py
+          python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tools/check_interaction.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("tools/verify.sh").read_text()
+          for marker in ["game_tap -61 460", "game_tap -61 220", "game_tap -61 53", "game_tap -61 618", "echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED", "python3 tools/check_interaction.py"]:
+              assert s.count(marker)==1, marker
+          PY
       - name: Ensure Android build tools
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
