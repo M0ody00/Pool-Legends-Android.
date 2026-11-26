@@ -1,48 +1,49 @@
-name: Axmol fast runtime retest (reuse signed APK)
+name: Axmol test-only recovery (no rebuild)
 on:
+  push:
+    branches: [rapid-v55]
+    paths:
+      - '.github/workflows/axmol-retest.yml'
+      - 'nextgen/smoke.sh'
   workflow_dispatch:
-    inputs:
-      source_run_id:
-        description: Successful build job run containing candidate APK
-        required: true
-      artifact_name:
-        description: Exact signed candidate artifact name
-        required: true
-      mode:
-        type: choice
-        options: [fast-dev, beta, stable]
-        required: true
-        default: fast-dev
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: axmol-retest-${{ github.ref }}
+  cancel-in-progress: true
 env:
-  SOURCE_RUN: ${{ inputs.source_run_id }}
-  SOURCE_ARTIFACT: ${{ inputs.artifact_name }}
-  AXMOL_BUILD_MODE: ${{ inputs.mode }}
-  AXMOL_PACKAGE: ${{ inputs.mode == 'fast-dev' && 'com.ahmednasr.cuetour.nextgen.dev' || 'com.ahmednasr.cuetour.nextgen' }}
+  AXMOL_PACKAGE: com.ahmednasr.cuetour.nextgen.dev
+  AXMOL_BUILD_MODE: fast-dev
+  SOURCE_SHA: 9c2c98963bee4e2d383475bfa2763c98e8a57acd
 jobs:
   smoke:
+    name: Re-test exact signed candidate (API30)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        api: ${{ fromJSON(inputs.mode == 'fast-dev' && '[30]' || '[29,30,35]') }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse APK reuse if build inputs changed
+        run: |
+          git diff --exit-code "$SOURCE_SHA" HEAD -- . ':!nextgen/smoke.sh' ':!.github/workflows/axmol-retest.yml' ':!MIGRATION_DASHBOARD.md'
+          bash -n nextgen/smoke.sh
+          bash -n nextgen/dev_smoke.sh
+      - name: Retrieve previously built and signed candidate
+        uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ env.SOURCE_RUN }}
-          name: ${{ env.SOURCE_ARTIFACT }}
+          run-id: 45865199278
+          name: Pool-Legends-5.5.0-fast-dev-candidate
           path: build
-      - name: Verify reused candidate
+      - name: Verify unchanged APK and signature
         run: |
           (cd build && sha256sum -c SHA256SUMS.txt)
           python3 nextgen/verify_apk.py build/*.apk
-          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --verbose build/*.apk
-          echo "Reusing signed candidate from run $SOURCE_RUN"
+          BT="$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose build/*.apk
+          echo 'REUSED_SIGNED_APK source run 45865199278'
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -50,30 +51,33 @@ jobs:
           sudo udevadm trigger --name-match=kvm || true
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 30
           arch: x86_64
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash nextgen/${{ inputs.mode == 'fast-dev' && 'dev_smoke.sh' || 'smoke.sh' }}
+          script: bash nextgen/dev_smoke.sh
+      - name: Download immutable visual reference
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 45815972285
+          name: Velvet-Android-30-Evidence
+          path: work/reference-evidence
+      - name: Compare original and native screenshots
+        run: |
+          python3 -m pip install --break-system-packages pillow
+          python3 nextgen/compare_visual.py work/reference-evidence /tmp/axmol-visual-comparison
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Axmol-retest-API-${{ matrix.api }}-evidence
+          name: Axmol-API-30-retest-evidence
           path: /tmp/axmol-*
-  verified:
-    needs: smoke
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ env.SOURCE_RUN }}
-          name: ${{ env.SOURCE_ARTIFACT }}
-          path: build
-      - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Axmol-runtime-smoke-verified
+          name: Pool-Legends-5.5.0-fast-dev-retest-smoke-verified
           path: build/
           if-no-files-found: error
+      - name: Migration dashboard
+        if: always()
+        run: cat MIGRATION_DASHBOARD.md >> "$GITHUB_STEP_SUMMARY"

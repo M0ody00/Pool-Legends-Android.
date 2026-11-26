@@ -39,55 +39,66 @@ read -r ox oy w h < <(adb logcat -d -s AXCUE:I | sed -n 's/.*AXMOL_SURFACE \([0-
 test "$w" -gt "$h"
 echo "Surface bounds: $ox $oy $w $h"
 # Native scene uses FIXED_HEIGHT, so normalized positions map to the actual GLSurfaceView.
-tap(){ adb shell input tap $((ox+w*$1/1000)) $((oy+h*$2/1000)); }
+tap(){ local px=$((ox+w*$1/1000)) py=$((oy+h*$2/1000)); echo "UI_TAP $px $py normalized=$1,$2"; adb shell input tap "$px" "$py"; }
+# Classic controls use a 1280x720 logical menu stretched to the viewport.
+# Test the center of the actual declared hit rectangle, never its edge.
+classic_tap(){ local x=$1 y=$2 bw=$3 bh=$4; tap $(((2*x+bw)*1000/2560)) $(((2*y+bh)*1000/1440)); }
+# Fixed-height Axmol controls use unscaled design units and the actual surface aspect ratio.
+fixed_tap(){ local x=$1 y=$2; tap $((x*1000*h/(720*w))) $((1000-y*1000/720)); }
 swipe(){ adb shell input swipe $((ox+w*$1/1000)) $((oy+h*$2/1000)) $((ox+w*$3/1000)) $((oy+h*$4/1000)) 650; }
 wait_event CLASSIC_NATIVE_HOME_RENDERED
 adb exec-out screencap -p > /tmp/axmol-home.png
-tap 770 854
+classic_tap 730 581 250 68
+wait_event 'AXMOL_BUTTON CUES'
 wait_event CLASSIC_NATIVE_CUE_LIST_RENDERED
 adb exec-out screencap -p > /tmp/axmol-cue-list.png
-tap 886 407
+classic_tap 1040 271 190 44
 wait_event 'AXMOL_BUTTON SAVE'
-tap 886 552
+classic_tap 1040 369 190 57
 wait_event 'AXMOL_BUTTON USE'
-tap 770 160
+classic_tap 955 91 298 48
 wait_event 'AXMOL_BUTTON NEXT >'
-tap 65 64
+classic_tap 28 22 110 48
+wait_event 'AXMOL_BUTTON BACK'
 sleep 1
-tap 876 854
+classic_tap 997 581 250 68
 wait_event 'AXMOL_BUTTON SETTINGS'
-tap $((120*1000*h/(720*w))) 879
+fixed_tap 120 87
 wait_event 'AXMOL_BUTTON 3D ARENA'
 wait_event AXMOL_3D_MESH_READY
 sleep 2
 adb exec-out screencap -p > /tmp/axmol-3d-arena.png
 # Use position inside the fixed-width controls even on wide screens.
 adb logcat -c
-tap 55 940
+fixed_tap 83 44
 wait_event 'AXMOL_BUTTON BACK'
 wait_event CLASSIC_NATIVE_HOME_RENDERED
 sleep 1
-tap 164 525
+classic_tap 60 342 300 72
+wait_event 'AXMOL_BUTTON PLAY VS CPU'
 wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 0'
-tap 859 867
+classic_tap 995 592 220 64
 wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 1'
 adb exec-out screencap -p > /tmp/axmol-clubs.png
-tap 136 867
-sleep 1
-tap 500 861
+adb logcat -c
+classic_tap 65 592 220 64
+wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 0'
+classic_tap 450 583 380 75
+wait_event 'AXMOL_BUTTON PLAY'
 wait_event AXMOL_MATCH_RENDERED
 wait_event CLASSIC_NATIVE_TABLE_COMPOSED
 wait_event CLASSIC_ROOM_BACKGROUND_RENDERED
 wait_event 'CLASSIC_NATIVE_RAILS_RENDERED 8/8'
 adb exec-out screencap -p > /tmp/axmol-match.png
-swipe 965 290 965 550
+# Power gesture uses the fixed right-hand control (48 design units from edge).
+power_x=$((1000-48*1000*h/(720*w)))
+swipe "$power_x" 290 "$power_x" 550
 wait_event NATIVE_SHOT
 wait_event NATIVE_SHOT_SETTLED 90
 wait_event AXMOL_REPLAY_SAVED
 # Replay remains available even if the AI has already started the next shot.
 # Controls are fixed design units; calculate from the 720-unit design height.
-rx=$((175*1000*h/(720*w)))
-tap "$rx" 942
+fixed_tap 175 42
 wait_event 'AXMOL_BUTTON REPLAY'
 wait_event AXMOL_REPLAY_READY
 adb exec-out screencap -p > /tmp/axmol-replay.png
