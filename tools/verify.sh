@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-World-3.0.0.apk
-PKG=com.ahmednasr.cuetour.world
+APK=build/Classic-Cue-Tour-Champion-4.0.0.apk
+PKG=com.ahmednasr.cuetour.champion
 adb wait-for-device
 adb logcat -c
 cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -133,6 +133,17 @@ print(round(x+(w+a*s if a<0 else a*s)),round(y+(h-720*s)/2+b*s))
 PY
 }
 game_tap(){ require_game_focus; local xy; xy=$(game_point "$1" "$2"); adb shell input tap $xy; }
+game_tap 55 105
+wait_seen "MATCH_OPTIONS_OPEN"
+wait_current VCT_SCREEN 4
+tap 80 45
+wait_current VCT_SCREEN 3
+game_tap 640 320
+wait_seen "DIRECT_AIM"
+game_tap 58 670
+wait_seen "AIM_LOCK true"
+game_tap 58 670
+wait_seen "AIM_LOCK false"
 game_tap -58 43
 wait_seen "SPIN_OPEN"
 tap 686 322
