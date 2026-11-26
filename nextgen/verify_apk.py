@@ -1,11 +1,13 @@
 import pathlib,zipfile,hashlib,sys,json,re
-def validate(p):
+from build_mode import ABIS
+def validate(p,abis=ABIS):
  with zipfile.ZipFile(p) as z:
   assert z.testzip() is None,'ZIP CRC failure'
   names=z.namelist();n=set(names)
   assert len(names)==len(n),'duplicate ZIP entries'
   assert {'AndroidManifest.xml','classes.dex','assets/asset-manifest.json','assets/elite/table0.png','assets/elite/ball8.png','assets/elite/3d/sphere.obj'}<=n,'missing core payload'
-  for abi in ('arm64-v8a','x86_64'):
+  assert {x.split('/')[1] for x in n if x.startswith('lib/') and x.endswith('/libCueNext.so')}==set(abis),'ABI mismatch'
+  for abi in abis:
    assert any(x.startswith('lib/'+abi+'/') and x.endswith('/libCueNext.so') for x in n),abi+' game library missing'
   m=json.loads(z.read('assets/asset-manifest.json'))
   assert m['count']==1960 and len(m['entries'])==1960

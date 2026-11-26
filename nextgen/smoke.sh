@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-PKG=com.ahmednasr.cuetour.nextgen
+PKG="${AXMOL_PACKAGE:-com.ahmednasr.cuetour.nextgen}"
 trap 'adb logcat -d > /tmp/axmol-device.log; adb exec-out screencap -p > /tmp/axmol-final.png; adb shell dumpsys window > /tmp/axmol-windows.txt; adb logcat -d -s AXCUE:V AndroidRuntime:E | tail -150' EXIT
 # Android 15 shows a first-run immersive confirmation that captures all touches.
 # Suppress this emulator-only system tutorial; never bypass an in-game check.
@@ -22,7 +22,7 @@ def adb(*args):
 for attempt in range(12):
  focus=next((l.strip() for l in adb('shell','dumpsys','window').splitlines() if 'mCurrentFocus=' in l),'')
  print('WINDOW_FOCUS',focus,flush=True)
- if 'com.ahmednasr.cuetour.nextgen' in focus: break
+ if __import__("os").environ.get("AXMOL_PACKAGE","com.ahmednasr.cuetour.nextgen") in focus: break
  if 'ImmersiveModeConfirmation' in focus:
   adb('shell','uiautomator','dump','/sdcard/axmol-system.xml')
   xml=ET.fromstring(adb('shell','cat','/sdcard/axmol-system.xml'))

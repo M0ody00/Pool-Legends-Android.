@@ -1,7 +1,7 @@
-name: Axmol native offline migration
+name: Pool Legends V5.5 rapid development
 on:
   push:
-    branches: [axmol-v5]
+    branches: [rapid-v55]
     paths:
       - 'app/**'
       - 'tests/**'
@@ -9,9 +9,23 @@ on:
       - 'nextgen/**'
       - '!nextgen/smoke.sh'
       - '!nextgen/STATUS.md'
+      - '.github/workflows/axmol.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Build and test lane
+        type: choice
+        options: [fast-dev, phone-dev, beta, stable]
+        default: fast-dev
+        required: true
 permissions:
   contents: read
+concurrency:
+  group: rapid-v55-${{ github.ref }}-${{ inputs.mode || 'fast-dev' }}
+  cancel-in-progress: true
+env:
+  AXMOL_BUILD_MODE: ${{ inputs.mode || 'fast-dev' }}
+  AXMOL_PACKAGE: ${{ (inputs.mode == 'beta' || inputs.mode == 'stable') && 'com.ahmednasr.cuetour.nextgen' || 'com.ahmednasr.cuetour.nextgen.dev' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -22,6 +36,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Fail-fast preflight
+        run: |
+          python3 -m py_compile nextgen/*.py
+          bash -n nextgen/smoke.sh
+          bash -n nextgen/dev_smoke.sh
+          g++ -std=c++17 -Wall -Wextra -Werror -I nextgen nextgen/test_runtime_tuning.cpp -o /tmp/test-runtime-tuning
+          /tmp/test-runtime-tuning
+          python3 nextgen/test_package_apk.py
       - name: Restore native compiler cache
         uses: actions/cache@v4
         with:
@@ -38,12 +60,24 @@ jobs:
           key: axmol-2.11.2-gradle9-jdk17-ubuntu24-${{ github.sha }}
           restore-keys: |
             axmol-2.11.2-gradle9-jdk17-ubuntu24-
+      - name: Restore validated source archive
+        uses: actions/cache@v4
+        with:
+          path: work/reference.apk
+          key: classic-source-9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193
+      - name: Restore generated art
+        uses: actions/cache@v4
+        with:
+          path: work/generated
+          key: rapid-art-${{ runner.os }}-${{ hashFiles('nextgen/prepare.py','nextgen/generate_art.py','nextgen/cache_art.py') }}
+          restore-keys: |
+            rapid-art-${{ runner.os }}-
       - name: Configure fast compiler
         run: |
           if ! command -v ccache >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ccache; fi
           mkdir -p "$HOME/.cache/ccache"
           ccache --set-config=cache_dir="$HOME/.cache/ccache"
-          ccache --set-config=max_size=2G
+          ccache --set-config=max_size=3G
           ccache --set-config=compiler_check=content
           ccache --zero-stats
           {
@@ -54,6 +88,15 @@ jobs:
           } >> "$GITHUB_ENV"
           mkdir -p "$HOME/.gradle"
           printf '\norg.gradle.caching=true\n' >> "$HOME/.gradle/gradle.properties"
+      - name: Verify release credentials
+        if: env.AXMOL_BUILD_MODE == 'stable'
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.OWNER_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.OWNER_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.OWNER_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.OWNER_KEY_PASSWORD }}
+        run: |
+          for key in OWNER_KEYSTORE_BASE64 OWNER_STORE_PASSWORD OWNER_KEY_ALIAS OWNER_KEY_PASSWORD; do test -n "${!key}" || { echo "Missing stable signing setting: $key"; exit 1; }; done
       - name: Test existing physics
         run: |
           mkdir -p work/tests
@@ -87,22 +130,23 @@ jobs:
           (cd build && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Axmol-5.4.2-native-candidate
+          name: Pool-Legends-5.5.0-${{ env.AXMOL_BUILD_MODE }}-candidate
           path: build/
           if-no-files-found: error
   smoke:
+    if: inputs.mode != 'phone-dev'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        api: [29,30,35]
+        api: ${{ fromJSON((inputs.mode == 'beta' || inputs.mode == 'stable') && '[29,30,35]' || '[30]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Axmol-5.4.2-native-candidate
+          name: Pool-Legends-5.5.0-${{ env.AXMOL_BUILD_MODE }}-candidate
           path: build
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -116,23 +160,24 @@ jobs:
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash nextgen/smoke.sh
+          script: bash nextgen/${{ (inputs.mode == 'beta' || inputs.mode == 'stable') && 'smoke.sh' || 'dev_smoke.sh' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Axmol-API-${{ matrix.api }}-evidence
           path: /tmp/axmol-*
   verified:
+    if: inputs.mode != 'phone-dev'
     needs: [build,smoke]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Axmol-5.4.2-native-candidate
+          name: Pool-Legends-5.5.0-${{ env.AXMOL_BUILD_MODE }}-candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Axmol-5.4.2-native-smoke-verified
+          name: Pool-Legends-5.5.0-${{ env.AXMOL_BUILD_MODE }}-smoke-verified
           path: build/
           if-no-files-found: error
