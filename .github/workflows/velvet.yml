@@ -23,7 +23,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           s=Path("tools/verify.sh").read_text()
-          for marker in ["adb shell input swipe $a $b 650", "echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED", "python3 tools/check_interaction.py"]:
+          for marker in ["adb shell input swipe $a $b 650", "adb shell input swipe $a $b 680", "echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED", "python3 tools/check_interaction.py"]:
               assert s.count(marker)==1, marker
           PY
       - name: Ensure Android build tools

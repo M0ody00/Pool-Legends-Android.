@@ -245,7 +245,7 @@ for i in $(seq 1 3); do
  if seen "ONLINE_SHOT_REV"; then break; fi
  require_game_focus
  a=$(game_point 58 200); b=$(game_point 58 470)
- adb shell input swipe $a $b 650
+ adb shell input swipe $a $b 680
  sleep 3
 done
 wait_seen "ONLINE_SHOT_REV"
