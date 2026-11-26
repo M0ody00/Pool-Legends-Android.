@@ -18,3 +18,5 @@ API 35 runner reliability: observed AOSP Quickstep launcher ANR dialog consuming
 Ultimate 2.0 development branch: original room art, scrollable cues with search/sort/favorites, in-match cue switch, pull-release on left (mirrored option), spin, timer, HUD, return channel, profile and local XP, career and trick shots, save/resume, frame replay, audio controls and performance settings. Local cue ratings are not official; independent simulation. Requires runtime validation before release.
 
 World preview: flat cloth, direct cue list, calibrated slide/roll physics, substepping, master/music/effects sliders, sensitivity settings. Fixed-step deterministic tests and stress cases. Offline only until a real backend is deployed; not a commercial release.
+
+World offline systems: seven city stages, quick fire, no-guide CPU, daily and lucky shots, six training setups, custom ball arrangement, offline coins/cue upgrades, match history, achievements and replay speed. Virtual economy only; no purchases, no external service. Online service still needs implementation and deployment.

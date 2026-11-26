@@ -185,6 +185,12 @@ change_state 80 45 VCT_SCREEN 7 0
 change_state 530 558 VCT_SCREEN 0 8
 adb exec-out screencap -p > /tmp/vct-tricks.png
 change_state 80 45 VCT_SCREEN 8 0
+change_state 530 295 VCT_SCREEN 0 9
+adb exec-out screencap -p > /tmp/vct-world-hub.png
+change_state 220 235 VCT_SCREEN 9 10
+adb exec-out screencap -p > /tmp/vct-world-tour.png
+change_state 80 45 VCT_SCREEN 10 9
+change_state 80 45 VCT_SCREEN 9 0
 adb logcat -b crash -d > /tmp/vct-crash.log
 if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
 adb push "$APK" /data/local/tmp/velvet.apk
