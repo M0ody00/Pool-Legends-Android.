@@ -16,7 +16,10 @@ adb install --no-streaming build/test-fixture.apk | tee /tmp/vct-fixture-install
 grep -q "^Success" /tmp/vct-fixture-install.log
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
-seen(){ adb logcat -d -s VCT:I | grep -q "$1"; }
+seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); grep -qE "$1" <<< "$logs"; }
+latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
+current(){ [[ "$(latest "$1")" == "$2" ]]; }
+wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 wait_seen(){ for i in $(seq 1 25); do if seen "$1"; then return 0; fi; sleep 1; done; echo "Missing expected event: $1"; return 1; }
 wait_seen VCT_READY
 adb logcat -d -s CLASSIC:I > /tmp/vct-import.log
@@ -43,12 +46,43 @@ PY
  adb shell input tap $xy
 }
 transition(){ local x="$1" y="$2" event="$3"; for i in 1 2 3; do if seen "$event"; then return 0; fi; tap "$x" "$y"; sleep 3; done; wait_seen "$event"; }
-transition 275 570 'VCT_SCREEN 2'
-tap 180 660; sleep 1; tap 180 385; sleep 1
-adb logcat -d -s CLASSIC:I | grep 'CUE_SELECTED 268'
+# Drive the real UI. Confirm every state before progressing; avoid historical screen matches.
+change_state(){
+ local x="$1" y="$2" event="$3" from="$4" to="$5"
+ for i in $(seq 1 6); do
+   if current "$event" "$to"; then return 0; fi
+   if ! current "$event" "$from"; then echo "Unexpected $event: $(latest "$event")"; return 1; fi
+   tap "$x" "$y"
+   for j in $(seq 1 5); do sleep 1; if current "$event" "$to"; then return 0; fi; done
+ done
+ wait_current "$event" "$to"
+}
+change_state 275 570 VCT_SCREEN 0 2
+wait_current CUE_PAGE 0
+adb exec-out screencap -p > /tmp/vct-cue-first.png
+change_state 180 660 CUE_PAGE 0 33
+adb exec-out screencap -p > /tmp/vct-cue-last-page.png
+transition 180 415 'CUE_SELECTED 268
+adb exec-out screencap -p > /tmp/vct-clubs.png
+transition 180 200 VCT_MATCH_STARTED
+wait_seen 'VCT_SCREEN 3'
+adb exec-out screencap -p > /tmp/vct-match.png
+transition 1000 666 VCT_SHOT
+sleep 5
+adb shell pidof "$PKG" | grep -Eq '[0-9]+'
+adb exec-out screencap -p > /tmp/vct-shot.png
+adb logcat -b crash -d > /tmp/vct-crash.log
+if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
+adb push "$APK" /data/local/tmp/velvet.apk
+adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
+grep -q '^Success' /tmp/vct-pm-install.log
+adb shell rm /data/local/tmp/velvet.apk
+echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
+
+wait_current CUE_SELECTED 268
 adb exec-out screencap -p > /tmp/vct-last-cue.png
-tap 80 45; sleep 1
-transition 640 290 'VCT_SCREEN 1'
+change_state 80 45 VCT_SCREEN 2 0
+change_state 640 290 VCT_SCREEN 0 1
 adb exec-out screencap -p > /tmp/vct-clubs.png
 transition 180 200 VCT_MATCH_STARTED
 wait_seen 'VCT_SCREEN 3'
