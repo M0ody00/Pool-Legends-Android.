@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Cue-Tour-OPPO-Compatible-1.1.0.apk
-PKG=com.ahmednasr.cuetour.compat
+APK=build/Classic-Cue-Tour-Compact-1.2.0.apk
+PKG=com.ahmednasr.cuetour.compact
 adb wait-for-device
 adb logcat -c
 cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -25,6 +25,8 @@ current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 wait_seen(){ for i in $(seq 1 25); do if seen "$1"; then return 0; fi; sleep 1; done; echo "Missing expected event: $1"; return 1; }
 wait_seen STANDALONE_READY
+adb shell run-as "$PKG" du -sk files cache > /tmp/vct-storage.log 2>&1 || true
+if adb shell run-as "$PKG" ls files 2>/dev/null | grep -q classic-bundled; then echo "Unexpected duplicate asset copy"; exit 1; fi
 wait_seen VCT_READY
 adb logcat -d -s CLASSIC:I > /tmp/vct-import.log
 grep -q "CUE_DECODE_OK count=269" /tmp/vct-import.log

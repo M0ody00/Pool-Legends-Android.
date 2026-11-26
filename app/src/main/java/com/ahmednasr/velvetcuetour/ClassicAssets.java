@@ -13,10 +13,10 @@ import java.util.regex.*;
 public final class ClassicAssets implements Closeable{
  static final String HD="assets/Graphics/hd/";
  static final String[] ROOMS={"moesPub","rackAndRollBar","slickWilliesPoolHall","chateauBilliard","manhattanSkyloft","nineBallPalace","royalSnookerClub"};
- final ZipFile zip; final ArrayList<String> cues=new ArrayList<>(); final File cache;
+ final ZipFile zip; final ArrayList<String> cues=new ArrayList<>(); final android.content.res.AssetManager assetManager;
  final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(20*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getAllocationByteCount();}};
  ClassicAssets(Context context,File apk)throws Exception{
-  cache=new File(context.getCacheDir(),"classic-"+apk.length()+"-"+apk.lastModified());if(!cache.exists()&&!cache.mkdirs())throw new IOException("Cannot create asset cache");
+  assetManager=context.getAssets();
   zip=new ZipFile(apk);
   try{
    Enumeration<? extends ZipEntry> es=zip.entries();while(es.hasMoreElements()){String n=es.nextElement().getName();if(n.startsWith(HD+"cue_")&&n.endsWith(".png")&&n.substring(HD.length()).indexOf('/')<0)cues.add(n.substring(HD.length()));}
@@ -26,8 +26,8 @@ public final class ClassicAssets implements Closeable{
    for(int i=0;i<cues.size();i++){if(cue(i)==null)throw new IOException("Cue image could not be decoded: "+cues.get(i));}
    android.util.Log.i("CLASSIC","CUE_DECODE_OK count="+cues.size());
    // Validate every atlas, rather than claiming a successful import for a broken room.
-   for(String r:ROOMS){String atlas="levels-"+r+"-game";String[] parts={"backgroundBlur","cloth","tableHorizontal","tableHorizontalBottom","tableVertical","tableVerticalRight","tableCorner","tableCornerTopRight","tableCornerBottomLeft","tableCornerBottomRight","cushion01","cushion02","cushion03","cushion04","cushion05","cushion06","pocketOutline01","pocketOutline02","pocketOutline03","pocketOutline04","pocketOutline05","pocketOutline06","pocket"};for(String part:parts){if(frame(atlas,part+"_"+r+".png")==null)throw new IOException("Missing texture: "+r+"/"+part);}if(image(r+"_MenuImage.png")==null)throw new IOException("Missing room preview: "+r);android.util.Log.i("CLASSIC","ROOM_DECODE_OK "+r);audio("Music","Music_"+r);}
-   for(String sound:new String[]{"ballHit","cardFlip","coinsAdded","correctCard","cushionHit","dailySpin","ejectingStacks","lineDrop","placingBall","pocketFall","pocketHit","reelStop","stackHit","stackRoll","strike","wheelPrize","wrongCard"})audio("Sounds",sound);
+   for(String r:ROOMS){String atlas="levels-"+r+"-game";String[] parts={"backgroundBlur","cloth","tableHorizontal","tableHorizontalBottom","tableVertical","tableVerticalRight","tableCorner","tableCornerTopRight","tableCornerBottomLeft","tableCornerBottomRight","cushion01","cushion02","cushion03","cushion04","cushion05","cushion06","pocketOutline01","pocketOutline02","pocketOutline03","pocketOutline04","pocketOutline05","pocketOutline06","pocket"};for(String part:parts){if(frame(atlas,part+"_"+r+".png")==null)throw new IOException("Missing texture: "+r+"/"+part);}if(image(r+"_MenuImage.png")==null)throw new IOException("Missing room preview: "+r);android.util.Log.i("CLASSIC","ROOM_DECODE_OK "+r);checkAudio("Music","Music_"+r);}
+   for(String sound:new String[]{"ballHit","cardFlip","coinsAdded","correctCard","cushionHit","dailySpin","ejectingStacks","lineDrop","placingBall","pocketFall","pocketHit","reelStop","stackHit","stackRoll","strike","wheelPrize","wrongCard"})checkAudio("Sounds",sound);
    for(String sprite:new String[]{"ballCommonSolid.png","ballCommonStripe.png","ballMoesSolid.png","ballMoesStripe.png","ballOverlay.png","ballShadow.png","PowerBarActive.png","PowerBarNonactive.png","Spin.png","SpinCross.png"})if(frame("gamedetails",sprite)==null)throw new IOException("Missing game sprite: "+sprite);
    android.util.Log.i("CLASSIC","AUDIO_DECODE_OK music=7 sounds=17");
   }catch(Exception e){zip.close();throw e;}
@@ -76,10 +76,10 @@ public final class ClassicAssets implements Closeable{
    images.put(key,crop);return crop;
   }catch(Exception e){android.util.Log.e("CLASSIC","Sprite decode failed: "+name,e);return null;}}
  Bitmap room(int v,String prefix){String r=ROOMS[v];return frame("levels-"+r+"-game",prefix+"_"+r+".png");}
- File audio(String folder,String name)throws IOException{
+ android.content.res.AssetFileDescriptor audio(String folder,String name)throws IOException{
   if(!name.matches("[A-Za-z0-9_]+")||!("Music".equals(folder)||"Sounds".equals(folder)))throw new IOException("Invalid sound");
-  File f=new File(cache,folder+"-"+name+".mp3");if(f.isFile()&&f.length()>0)return f;
-  byte[] data=read("assets/Sounds and Music/"+folder+"/"+name+".mp3",12*1024*1024);try(FileOutputStream o=new FileOutputStream(f)){o.write(data);}return f;
+  return assetManager.openFd("Sounds and Music/"+folder+"/"+name+".mp3");
  }
+ void checkAudio(String folder,String name)throws IOException{try(android.content.res.AssetFileDescriptor d=audio(folder,name)){if(d.getLength()<=0)throw new IOException("Empty audio asset");}}
  @Override public void close()throws IOException{images.evictAll();zip.close();}
 }

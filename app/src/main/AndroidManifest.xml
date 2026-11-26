@@ -1,6 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.cuetour.compat" android:versionCode="110" android:versionName="1.1.0-compat" android:installLocation="auto">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.cuetour.compact" android:versionCode="120" android:versionName="1.2.0-compact" android:installLocation="internalOnly">
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="30"/>
- <application android:label="Classic Cue Tour 1.1" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:supportsRtl="true">
+ <application android:label="Classic Cue Tour 1.2" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:extractNativeLibs="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:supportsRtl="true">
   <activity android:name="com.ahmednasr.velvetcuetour.MainActivity" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
