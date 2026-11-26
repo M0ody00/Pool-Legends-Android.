@@ -26,3 +26,6 @@ Run 45837424771 produced a verified signed universal APK, installed and launched
 
 ## Fast runtime retest and initial build acceleration
 Run 45845346228 built and signed V5.4.2; API29 and API30 passed shot, replay and 3D smoke. API35 failed at first tap. Downloaded its evidence artifact 15133600806: screenshot shows Android Viewing full screen / Got it overlay; dumpsys mCurrentFocus=ImmersiveModeConfirmation, confirming system UI captured touch. Smoke now sets emulator-only confirmation, handles actual overlay if still shown, requires focus on game, then runs unchanged game assertions. Added artifact-only matrix retest using the exact existing signed APK, no native rebuild. Full build workflow now ignores smoke-only/docs changes, and restores ccache and Gradle caches with CMake launcher environment and cache statistics. Cache effectiveness still unmeasured; first source build will populate caches. Retest must pass all three APIs before verified artifact; physical ARM64 phone tests still pending. No app code changed, no version bump, no V6 claim.
+
+## V5.5 rapid-development branch
+See nextgen/RAPID_DEVELOPMENT.md. Added fast single-ABI dev lanes, compiler and generated-art caches, owner-key-only stable lane, bounded local hot reload, developer console and fast host tests. Pending CI. Verified V5.4.2 branch unchanged.

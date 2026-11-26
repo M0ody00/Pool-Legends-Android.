@@ -1,26 +1,26 @@
 name: Axmol fast runtime retest (reuse signed APK)
 on:
-  push:
-    branches: [axmol-v5]
-    paths:
-      - 'nextgen/smoke.sh'
-      - '.github/workflows/axmol-retest.yml'
   workflow_dispatch:
     inputs:
       source_run_id:
         description: Successful build job run containing candidate APK
-        default: '45845346228'
         required: true
       artifact_name:
         description: Exact signed candidate artifact name
-        default: 'Axmol-5.4.2-native-candidate'
         required: true
+      mode:
+        type: choice
+        options: [fast-dev, beta, stable]
+        required: true
+        default: fast-dev
 permissions:
   contents: read
   actions: read
 env:
-  SOURCE_RUN: ${{ inputs.source_run_id || '45845346228' }}
-  SOURCE_ARTIFACT: ${{ inputs.artifact_name || 'Axmol-5.4.2-native-candidate' }}
+  SOURCE_RUN: ${{ inputs.source_run_id }}
+  SOURCE_ARTIFACT: ${{ inputs.artifact_name }}
+  AXMOL_BUILD_MODE: ${{ inputs.mode }}
+  AXMOL_PACKAGE: ${{ inputs.mode == 'fast-dev' && 'com.ahmednasr.cuetour.nextgen.dev' || 'com.ahmednasr.cuetour.nextgen' }}
 jobs:
   smoke:
     runs-on: ubuntu-24.04
@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29,30,35]
+        api: ${{ fromJSON(inputs.mode == 'fast-dev' && '[30]' || '[29,30,35]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -55,7 +55,7 @@ jobs:
           target: default
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash nextgen/smoke.sh
+          script: bash nextgen/${{ inputs.mode == 'fast-dev' && 'dev_smoke.sh' || 'smoke.sh' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -10,6 +10,20 @@ public final class NativeBridge {
  private static int opponent=1,difficulty=1; private static double wait=0;
  private static final float[] frame=new float[12+25*6]; private static boolean initialized=false; private static boolean resumeLive=false; private static int shooter=0,prePots=0; private static boolean humanShot=false; private static int skill=50;
  public static void attach(Activity a){activity=new WeakReference<>(a);}
+ // Read only bounded local configuration; the delivery package never reads it.
+ public static String devConfig(){
+  Activity a=activity.get();if(a==null||!a.getPackageName().endsWith(".nextgen.dev"))return "";
+  try{
+   java.io.File d=a.getExternalFilesDir(null);if(d==null)return "";
+   java.io.File f=new java.io.File(d,"rapid.properties");
+   if(!f.isFile())return "";
+   if(f.length()>4096)return "invalid=oversize";
+   try(java.io.FileInputStream in=new java.io.FileInputStream(f);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+    byte[] buf=new byte[1024];int n;while((n=in.read(buf))!=-1){if(out.size()+n>4096)return "invalid=oversize";out.write(buf,0,n);}
+    return out.toString("UTF-8");
+   }
+  }catch(java.io.IOException|SecurityException ex){Log.w("AXCUE","DEV_CONFIG_READ_FAILED",ex);return "invalid=read";}
+ }
  public static void reset(int mode,int opp,int diff){if(mode!=8&&mode!=9&&mode!=10&&mode!=6&&mode!=3)mode=8;e.reset(mode);opponent=opp;difficulty=Math.max(0,Math.min(3,diff));wait=0;initialized=true;resumeLive=true;humanShot=false;android.content.SharedPreferences prefs=prefs();skill=prefs==null?50:Math.max(0,Math.min(100,prefs.getInt("skill",50)));save();Log.i("AXCUE","NATIVE_MATCH mode="+mode);}
  public static float[] step(float dt){if(!initialized)reset(8,1,1);dt=Math.max(0,Math.min(.07f,dt));if(e.moving){e.advance(dt);wait=0;if(!e.moving){Log.i("AXCUE","NATIVE_SHOT_SETTLED");settled();if(e.winner<0)save();else{resumeLive=false;clearSaved();}}}else if(e.winner<0&&opponent==1&&e.player==1){wait+=dt;if(wait>.65){double[] a=e.cpu(Math.max(0,Math.min(3,difficulty+(skill>=75?1:skill<=25?-1:0))));if(e.mode==10){Coach.Plan p=Coach.plan(e);if(p!=null){e.calledBall=p.ball;e.calledPocket=p.pocket;a[0]=p.angle;a[1]=p.power;}}e.shoot(a[0],a[1],0,0);wait=0;}}else if(opponent==0&&e.winner<0)e.player=0;
  frame[0]=e.mode;frame[1]=e.player;frame[2]=e.moving?1:0;frame[3]=e.winner;frame[4]=e.openingPlacement()?1:0;frame[5]=e.ballInHand?1:0;frame[6]=(float)e.openingLimit();frame[7]=e.turn;frame[8]=(e.mode==3||e.mode==6)?e.score[0]:e.pottedCount(0);frame[9]=(e.mode==3||e.mode==6)?e.score[1]:e.pottedCount(1);frame[10]=e.impacts;frame[11]=e.pockets;

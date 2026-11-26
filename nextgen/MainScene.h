@@ -6,6 +6,7 @@
 #include <deque>
 #include "3d/MeshRenderer.h"
 #include "2d/Camera.h"
+#include "RuntimeTuning.h"
 class MainScene : public ax::Scene {
 public:
  bool init() override;
@@ -28,6 +29,7 @@ private:
  void button(float x,float y,float w,float h,const std::string& title,std::function<void()> fn,bool primary=false);
  ax::Label* label(const std::string&,float,float,float,ax::Color3B color=ax::Color3B::WHITE);
  ax::Sprite* sprite(const std::string&,float,float,float,float,int z=0,ax::Node* parent=nullptr);
+ RuntimeTuning tuning;std::string lastTuning;float tuningPoll=0;bool readTuning();void applyTuning();void devTools();
  void resetFrame(float);void updateMatch();void start(int,int);void back();
  ax::Vec2 point(ax::Touch*)const;ax::Vec2 local(ax::Vec2)const;
  bool down(ax::Touch*,ax::Event*);void move(ax::Touch*,ax::Event*);void up(ax::Touch*,ax::Event*);void cancel(ax::Touch*,ax::Event*);
