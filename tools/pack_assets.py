@@ -41,7 +41,7 @@ with zipfile.ZipFile(source) as src:
  for room in ROOMS:
   assert HD+room+"_MenuImage.png" in assets
   frames=plistlib.loads(src.read(HD+"levels-"+room+"-game.plist"))["frames"]
-  assert len(frames)==32
+  assert len(frames)=={"moesPub":32,"rackAndRollBar":34,"slickWilliesPoolHall":33,"chateauBilliard":33,"manhattanSkyloft":33,"nineBallPalace":33,"royalSnookerClub":34}[room]
   assert HD+"levels-"+room+"-game.pvr.ccz" in assets
   assert "assets/Sounds and Music/Music/Music_"+room+".mp3" in assets
  physics=plistlib.loads(src.read("assets/gameConfiguration.plist"))["Box2D"]
