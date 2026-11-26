@@ -46,6 +46,7 @@ public final class Engine {
  void respot(int id){Ball b=ball(id);double[] p=spot(id);if(mode==9)p=new double[]{850,376};b.live=true;b.vx=b.vy=0;for(int i=0;i<80;i++){double x=p[0]-i*25; if(x<L+RAD)x=p[0]+(i-40)*25; if(x<L+RAD||x>R-RAD)continue;boolean free=true;for(Ball q:balls)if(q!=b&&q.live&&Math.hypot(q.x-x,q.y-p[1])<2*RAD+1){free=false;break;}if(free){b.x=x;b.y=p[1];return;}}b.x=p[0];b.y=p[1];}
  void restoreWhite(){Ball w=white();w.live=true;w.vx=w.vy=0;ballInHand=true;for(int i=0;i<24;i++)if(place(350+i*26,376))return;place(220,260);}
  void switchTurn(){player=1-player;}
+ public void timeout(){if(!moving&&winner<0){switchTurn();restoreWhite();message="Time out • ball in hand";}}
  public void finish(){
   boolean foul=scratch||!firstLegal()||(!rail&&sunk.isEmpty());
   if(mode==8){if(sunk.contains(8)){winner=(!foul&&expected==8)?player:1-player;message="Match complete";return;}if(!foul&&groups[player]==0&&!breakShot){for(int n:sunk)if(group(n)!=0){groups[player]=group(n);groups[1-player]=3-group(n);break;}}boolean keep=false;for(int n:sunk)if(group(n)!=0&&(groups[player]==0||group(n)==groups[player]))keep=true;if(foul){switchTurn();restoreWhite();message="Foul • ball in hand";}else if(!keep){switchTurn();message="Next turn";}else message="Nice shot";}

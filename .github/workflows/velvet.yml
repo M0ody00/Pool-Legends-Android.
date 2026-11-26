@@ -1,7 +1,7 @@
 name: Classic Cue Tour standalone Android build
 on:
   push:
-    branches: [classic-standalone]
+    branches: [classic-standalone, ultimate-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           s=Path("tools/verify.sh").read_text()
-          for marker in ["game_tap -61 460", "game_tap -61 220", "game_tap -61 53", "game_tap -61 618", "echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED", "python3 tools/check_interaction.py"]:
+          for marker in ["adb shell input swipe $a $b 650", "echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED", "python3 tools/check_interaction.py"]:
               assert s.count(marker)==1, marker
           PY
       - name: Ensure Android build tools
@@ -46,7 +46,7 @@ jobs:
         run: bash tools/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Classic-Cue-Tour-Interactive-1.3.0-Candidate
+          name: Classic-Cue-Tour-Ultimate-2.0.0-Candidate
           path: build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -85,7 +85,7 @@ jobs:
           fi
       - uses: actions/download-artifact@v4
         with:
-          name: Classic-Cue-Tour-Interactive-1.3.0-Candidate
+          name: Classic-Cue-Tour-Ultimate-2.0.0-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - name: Install launch interact and update
@@ -119,14 +119,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Classic-Cue-Tour-Interactive-1.3.0-Candidate
+          name: Classic-Cue-Tour-Ultimate-2.0.0-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Classic-Cue-Tour-Interactive-1.3.0-Verified
+          name: Classic-Cue-Tour-Ultimate-2.0.0-Verified
           path: build/
       - name: Publish private alpha release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "classic-interactive-alpha-${GITHUB_RUN_ID}" build/Classic-Cue-Tour-Interactive-1.3.0.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Classic Cue Tour 1.3.0 Interactive Alpha" --prerelease --notes "Fresh native Java APK; no CPU-specific libraries. Tested on Android 10, 11 and 15 emulators. Physical OPPO/EMUI testing still required. Contains all 1960 byte-verified original asset files; no original app or external import required. Tests use bundled original assets. Independent physics approximation; not original C++/Box2D code. Not affiliated with Geewa. Fresh package com.ahmednasr.cuetour.interactive, target API 30; original assets directly in APK, no duplicate asset extraction. Clean install and reinstall tested. Test signing unless owner secrets configured; future updates need stable owner key."
+        run: gh release create "classic-ultimate-alpha-${GITHUB_RUN_ID}" build/Classic-Cue-Tour-Ultimate-2.0.0.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Classic Cue Tour 2.0.0 Ultimate Alpha" --prerelease --notes "Fresh native Java APK; no CPU-specific libraries. Tested on Android 10, 11 and 15 emulators. Physical OPPO/EMUI testing still required. Contains all 1960 byte-verified original asset files; no original app or external import required. Tests use bundled original assets. Independent physics approximation; not original C++/Box2D code. Not affiliated with Geewa. Fresh package com.ahmednasr.cuetour.ultimate, target API 30; original assets directly in APK, no duplicate asset extraction. Clean install and reinstall tested. Test signing unless owner secrets configured; future updates need stable owner key."
