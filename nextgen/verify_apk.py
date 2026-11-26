@@ -15,7 +15,7 @@ def validate(p,abis=ABIS):
   assert all(k.startswith('assets/') and k in n and hashlib.sha256(z.read(k)).hexdigest()==v for k,v in m['entries'].items()),'legacy asset hash mismatch'
   assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m['entries'] if k.endswith('.mp3')),'MP3 compression breaks legacy playback'
   assert len([k for k in n if re.fullmatch(r'assets/elite/cues/\d+\.png',k)])==269,'cue sprites missing'
-   parts='backgroundBlur tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight'.split()
+  parts='backgroundBlur tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight'.split()
   room=json.loads(z.read('assets/classic/rooms/manifest.json'))
   assert set(room)=={str(i)+'/'+p+'.png' for i in range(7) for p in parts},'classic room frame inventory mismatch'
   assert all(hashlib.sha256(z.read('assets/classic/rooms/'+k)).hexdigest()==v for k,v in room.items()),'classic room frame hashes differ'
