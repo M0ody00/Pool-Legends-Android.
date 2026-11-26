@@ -9,6 +9,13 @@ trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm dismiss-keyguard || true
+# AOSP launcher may ANR during emulator startup/rotation, especially API 35.
+# These controls are only for disposable CI emulators, never for user devices.
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
+adb shell am force-stop com.android.launcher3
+adb shell am force-stop com.google.android.apps.nexuslauncher
+sleep 2
 # Require a clean package identity. The previous standalone APK must not conflict.
 if adb shell pm path "$PKG" | grep -q '^package:'; then echo "Expected clean install"; exit 1; fi
 adb push "$APK" /data/local/tmp/cuetour-clean.apk
@@ -35,10 +42,42 @@ grep -q "AUDIO_DECODE_OK music=7 sounds=17" /tmp/vct-import.log
 for room in moesPub rackAndRollBar slickWilliesPoolHall chateauBilliard manhattanSkyloft nineBallPalace royalSnookerClub; do grep -q "ROOM_DECODE_OK $room" /tmp/vct-import.log; done
 adb logcat -d -s CLASSIC:I | grep 'CLASSIC_IMPORT_OK cues=269 rooms=7'
 wait_seen 'VCT_SCREEN 0'
-sleep 3
-adb shell pidof "$PKG" | grep -Eq '[0-9]+'
+wait_seen 'SCREEN_RENDERED 0'
+# Do not inject touches while an unrelated system launcher dialog has focus.
+require_game_focus(){
+ local focus
+ for attempt in $(seq 1 4); do
+   assert_alive || return 1
+   focus=$(adb shell dumpsys window | grep -m 1 'mCurrentFocus=' || true)
+   echo "Window focus: $focus"
+   if [[ "$focus" == *"$PKG/"* ]]; then return 0; fi
+   case "$focus" in
+     *"Application Not Responding: com.android.launcher3"*)
+       echo "Recovering AOSP launcher ANR on test emulator"
+       adb exec-out screencap -p > /tmp/vct-launcher-anr.png
+       adb shell am force-stop com.android.launcher3
+       ;;
+     *"Application Not Responding: com.google.android.apps.nexuslauncher"*)
+       echo "Recovering Google launcher ANR on test emulator"
+       adb exec-out screencap -p > /tmp/vct-launcher-anr.png
+       adb shell am force-stop com.google.android.apps.nexuslauncher
+       ;;
+     *"Application Not Responding:"*|*"Application Error:"*)
+       echo "Unexpected error window: $focus"; return 1;;
+   esac
+   adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity"
+   sleep 2
+ done
+ echo "Game did not receive input focus: $focus"
+ adb shell dumpsys window > /tmp/vct-focus-failure.log
+ return 1
+}
+require_game_focus
+sleep 2
+assert_alive
 adb exec-out screencap -p > /tmp/vct-home.png
 tap(){
+ require_game_focus
  local vp xy
  vp=$(adb logcat -d -s VCT:I | sed -n 's/.*VCT_VIEWPORT //p' | tail -n 1)
  test -n "$vp"
@@ -58,6 +97,7 @@ transition(){ local x="$1" y="$2" event="$3"; for i in 1 2 3; do if seen "$event
 change_state(){
  local x="$1" y="$2" event="$3" from="$4" to="$5"
  for i in $(seq 1 6); do
+   assert_alive || return 1
    if current "$event" "$to"; then return 0; fi
    if ! current "$event" "$from"; then echo "Unexpected $event: $(latest "$event")"; return 1; fi
    tap "$x" "$y"
@@ -87,6 +127,7 @@ assert_alive
 adb exec-out screencap -p > /tmp/vct-game-before-controls.png
 # Right-edge controls use the actual landscape viewport and uniform scaling.
 game_tap(){
+ require_game_focus
  local vp xy
  vp=$(adb logcat -d -s VCT:I | sed -n 's/.*VCT_VIEWPORT //p' | tail -n 1)
  xy=$(python3 - "$1" "$2" "$vp" <<'PY'
