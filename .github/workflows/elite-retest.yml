@@ -1,0 +1,68 @@
+name: Elite rapid retest (existing signed APK)
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Run containing the signed candidate
+        default: '45815972285'
+        required: true
+      artifact:
+        description: Exact candidate or verified artifact name
+        default: 'Classic-Cue-Tour-Elite-4.2.0-Verified'
+        required: true
+      mode:
+        type: choice
+        options: [fast-dev, beta]
+        default: fast-dev
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(inputs.mode == 'beta' && '[29,30,35]' || '[30]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run }}
+          name: ${{ inputs.artifact }}
+          path: build
+      - name: Verify exact reused APK
+        run: |
+          (cd build && sha256sum -c SHA256SUMS.txt)
+          test -f build/Classic-Cue-Tour-Elite-4.2.0.apk
+          BT="$ANDROID_HOME/build-tools/35.0.1"
+          "$BT/apksigner" verify --verbose build/*.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          sudo udevadm settle --timeout=15 || true
+          if [ -c /dev/kvm ]; then sudo chmod 0666 /dev/kvm; fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          disk-size: 2048M
+          ram-size: 3072M
+          cores: 2
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -partition-size 2048 -no-metrics
+          disable-animations: true
+          script: bash tools/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Elite-retest-API-${{ matrix.api }}-evidence
+          path: |
+            /tmp/vct-*.log
+            /tmp/vct-*.png

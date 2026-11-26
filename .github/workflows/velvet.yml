@@ -1,16 +1,48 @@
-name: Classic Cue Tour standalone Android build
+name: Elite Evolution — baseline-preserving rapid QA
 on:
   push:
-    branches: [elite-v42]
+    branches: [elite-v43]
+    paths:
+      - 'app/**'
+      - 'tools/**'
+      - 'tests/**'
+      - 'server/**'
+      - '.github/workflows/velvet.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [fast-dev, beta, stable]
+        default: fast-dev
+        required: true
+      preserve_baseline:
+        description: Require identical V4.2 application and build source (disable only for reviewed changes)
+        type: boolean
+        default: true
 permissions:
   contents: read
+concurrency:
+  group: elite-v43-${{ github.ref }}-${{ inputs.mode || 'fast-dev' }}
+  cancel-in-progress: true
+env:
+  LANE: ${{ inputs.mode || 'fast-dev' }}
+  BASELINE_SHA: b745449ba32ecd8a8898e1c8cfa3568a630c6232
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Baseline identity guard
+        run: |
+          git cat-file -e "$BASELINE_SHA^{commit}"
+          git diff --stat "$BASELINE_SHA" -- app tools tests server
+          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.preserve_baseline }}" = "true" ]; then
+            git diff --exit-code "$BASELINE_SHA" -- app tools/build.sh tools/pack_assets.py tools/embed_assets.py tools/verify.sh tools/check_interaction.py tests server
+            echo BASELINE_GAME_SOURCE_IDENTICAL
+          fi
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -37,16 +69,35 @@ jobs:
             "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools"
           fi
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+      - name: Stable signing gate
+        if: env.LANE == 'stable'
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.VELVET_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.VELVET_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.VELVET_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.VELVET_KEY_PASSWORD }}
+        run: |
+          for key in OWNER_KEYSTORE_BASE64 OWNER_STORE_PASSWORD OWNER_KEY_ALIAS OWNER_KEY_PASSWORD; do
+            test -n "${!key}" || { echo "Missing signing setting: $key"; exit 1; }
+          done
+      - name: Restore exact source archive
+        uses: actions/cache@v4
+        with:
+          path: work/reference.apk
+          key: elite-original-9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193
       - name: Test engine and compile sign verify pure Java APK
         env:
           OWNER_KEYSTORE_BASE64: ${{ secrets.VELVET_KEYSTORE_BASE64 }}
           OWNER_STORE_PASSWORD: ${{ secrets.VELVET_STORE_PASSWORD }}
           OWNER_KEY_ALIAS: ${{ secrets.VELVET_KEY_ALIAS }}
           OWNER_KEY_PASSWORD: ${{ secrets.VELVET_KEY_PASSWORD }}
-        run: bash tools/build.sh
+        run: |
+          start=$(date +%s)
+          bash tools/build.sh
+          echo "BUILD_AND_VERIFY_SECONDS=$(($(date +%s)-start))" | tee /tmp/vct-timing.log
       - uses: actions/upload-artifact@v4
         with:
-          name: Classic-Cue-Tour-Elite-4.2.0-Candidate
+          name: Elite-${{ env.LANE }}-Candidate
           path: build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -62,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 30, 35]
+        api: ${{ fromJSON((inputs.mode == 'beta' || inputs.mode == 'stable') && '[29,30,35]' || '[30]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Prepare isolated emulator runner
@@ -85,7 +136,7 @@ jobs:
           fi
       - uses: actions/download-artifact@v4
         with:
-          name: Classic-Cue-Tour-Elite-4.2.0-Candidate
+          name: Elite-${{ env.LANE }}-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - name: Install launch interact and update
@@ -110,23 +161,17 @@ jobs:
             /tmp/vct-*.log
             /tmp/vct-*.png
           if-no-files-found: ignore
-  release:
+  verified:
     needs: [build, test]
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Classic-Cue-Tour-Elite-4.2.0-Candidate
+          name: Elite-${{ env.LANE }}-Candidate
           path: build
       - run: cd build && sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Classic-Cue-Tour-Elite-4.2.0-Verified
+          name: Elite-${{ env.LANE }}-QA-Passed
           path: build/
-      - name: Publish private alpha release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "classic-elite-alpha-${GITHUB_RUN_ID}" build/Classic-Cue-Tour-Elite-4.2.0.apk build/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Classic Cue Tour 4.2.0 Elite Preview (private QA)" --prerelease --notes "Fresh native Java APK; no CPU-specific libraries. Tested on Android 10, 11 and 15 emulators. Physical OPPO/EMUI testing and feature-level QA still required. Not a commercial release. Contains all 1960 byte-verified original asset files; no original app or external import required. Tests use bundled original assets. Independent physics approximation; not original C++/Box2D code. Not affiliated with Geewa. Fresh package com.ahmednasr.cuetour.elite, target API 30; original assets directly in APK, no duplicate asset extraction. Clean install and reinstall tested. Test signing unless owner secrets configured; future updates need stable owner key."
