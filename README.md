@@ -20,3 +20,5 @@ Ultimate 2.0 development branch: original room art, scrollable cues with search/
 World preview: flat cloth, direct cue list, calibrated slide/roll physics, substepping, master/music/effects sliders, sensitivity settings. Fixed-step deterministic tests and stress cases. Offline only until a real backend is deployed; not a commercial release.
 
 World offline systems: seven city stages, quick fire, no-guide CPU, daily and lucky shots, six training setups, custom ball arrangement, offline coins/cue upgrades, match history, achievements and replay speed. Virtual economy only; no purchases, no external service. Online service still needs implementation and deployment.
+
+Android online client: explicitly configured HTTPS server, friend rooms, quick pairing, reconnect using private seat token, server-validated shots and synchronized snapshots. Local loopback allowed only for development. Server protocol regression tests are included; no public server or account/leaderboard infrastructure deployed.

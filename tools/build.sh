@@ -9,6 +9,13 @@ python3 tools/pack_assets.py
 javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=236 /tmp/vct-engine.log
+mkdir -p work/server
+javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java
+PORT=18080 java -cp work/server com.ahmednasr.velvetcuetour.WorldServer > /tmp/vct-server.log 2>&1 &
+SERVER_PID=$!
+trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+python3 tests/test_world_server.py http://127.0.0.1:18080 | tee /tmp/vct-server-test.log
+kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
