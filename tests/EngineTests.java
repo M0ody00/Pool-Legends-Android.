@@ -16,7 +16,7 @@ public final class EngineTests {
  // Targeted edge cases beyond the 100 scenario stress run.
  Engine railTest=new Engine();railTest.reset(8);for(Engine.Ball q:railTest.balls)if(q.id!=0)q.live=false;railTest.white().x=Engine.R-Engine.RAD-1;railTest.white().y=376;railTest.shoot(0,.7,0,0);railTest.advance(.03);check(railTest.white().vx<0,"cushion rebound");
  Engine collision=new Engine();collision.reset(8);for(Engine.Ball q:collision.balls)if(q.id>1)q.live=false;collision.white().x=600;collision.white().y=376;collision.ball(1).x=630;collision.ball(1).y=376;collision.shoot(0,1,0,0);collision.advance(.04);check(collision.first==1&&collision.ball(1).vx>0,"high speed collision");
- Engine follow=new Engine(),draw=new Engine();for(Engine q:new Engine[]{follow,draw}){q.reset(8);for(Engine.Ball b:q.balls)if(b.id>1)b.live=false;q.white().x=600;q.white().y=376;q.ball(1).x=650;q.ball(1).y=376;}follow.shoot(0,.45,0,-.9);draw.shoot(0,.45,0,.9);for(int k=0;k<90;k++){follow.advance(Engine.STEP);draw.advance(Engine.STEP);}check(follow.white().x>draw.white().x+10,"follow versus draw");
+ Engine follow=new Engine(),draw=new Engine();for(Engine q:new Engine[]{follow,draw}){q.reset(8);for(Engine.Ball ball:q.balls)if(ball.id>1)ball.live=false;q.white().x=600;q.white().y=376;q.ball(1).x=650;q.ball(1).y=376;}follow.shoot(0,.45,0,-.9);draw.shoot(0,.45,0,.9);for(int k=0;k<90;k++){follow.advance(Engine.STEP);draw.advance(Engine.STEP);}check(follow.white().x>draw.white().x+10,"follow versus draw");
  e.reset(8);e.shoot(0,.6,0,0);e.first=1;e.rail=true;e.ball(8).live=false;e.sunk.add(8);e.finish();check(e.winner<0&&e.ball(8).live,"eight on break respotted");
  System.out.println("ENGINE_TESTS_PASSED="+count);}
 }

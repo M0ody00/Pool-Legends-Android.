@@ -224,7 +224,6 @@ change_state 1115 45 VCT_SCREEN 9 13
 tap 600 205
 native_tap class android.widget.EditText
 adb shell input text 'http://127.0.0.1:18081'
-adb shell input keyevent 4
 native_tap text SAVE
 wait_seen "ONLINE_CONFIGURED"
 tap 230 320
