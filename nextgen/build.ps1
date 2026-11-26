@@ -21,6 +21,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'prepare failed' }
   python3 "$root/nextgen/generate_art.py" "$project/Content/elite"
   if ($LASTEXITCODE -ne 0) { throw 'art generation failed' }
+  python3 "$root/nextgen/verify_mesh.py" "$project/Content/elite/3d"
+  if ($LASTEXITCODE -ne 0) { throw 'mesh validation failed' }
   axmol -p android -a 'arm64;x64' -d $project
   if ($LASTEXITCODE -ne 0) { throw 'Axmol Android build failed' }
   $apk = Get-ChildItem "$project/proj.android/app/build/outputs/apk" -Recurse -Filter '*.apk' | Where-Object {$_.Name -notmatch 'unsigned|androidTest'} | Select-Object -First 1

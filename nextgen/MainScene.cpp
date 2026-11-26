@@ -59,7 +59,7 @@ void MainScene::update(float dt){if(screen==7){updateArena(dt);return;}if(screen
 void MainScene::record(float dt){
  int t=(int)state[7];if(state[2]>0&&recordedTurn!=t){recordedTurn=t;replayFrames.clear();recordClock=0;replayFrames.push_back(state);}
  if(recordedTurn!=t||replayFrames.empty())return;
- if(state[2]>0){recordClock+=dt;if(recordClock>=1.f/30){recordClock=0;if(replayFrames.size()<900)replayFrames.push_back(state);}}
+ if(state[2]>0){recordClock+=dt;if(recordClock>=1.f/30){recordClock-=1.f/30;if(replayFrames.size()<900)replayFrames.push_back(state);}}
  else if(replayFrames.back()[2]>0){if(replayFrames.size()>=900)replayFrames.pop_back();replayFrames.push_back(state);}
 }
 void MainScene::replay(bool fromMatch){
@@ -67,7 +67,7 @@ void MainScene::replay(bool fromMatch){
  factor=std::min((W-130)/1160.f,(H-150)/520.f);board=Node::create();page->addChild(board,2);
  int m=(int)replayFrames.front()[0];sprite("elite/"+std::string(m==3?"carom":"table")+std::to_string(room)+".png",640,344,1160,520,0,board);
  for(int i=0;i<25;i++){shadows[i]=sprite("elite/shadow.png",0,0,37,29,1,board);balls[i]=sprite("elite/"+std::string(m==6?"snooker":m==3?"caromball":"ball")+std::to_string(i)+".png",0,0,24,24,4,board);}
- button(15,20,125,50,"BACK",[this]{if(replayFromMatch)match(false);else home();});button(W*.25f,20,W*.16f,50,"PLAY / PAUSE",[this]{if(replayTime>=replayFrames.size()-1)replayTime=0;replayPlaying=!replayPlaying;});button(W*.43f,20,W*.14f,50,"0.5x / 1x",[this]{replaySpeed=replaySpeed<1?1:.5f;});button(W*.59f,20,W*.14f,50,"RESTART",[this]{replayTime=0;replayPlaying=true;});button(W*.75f,20,W*.12f,50,"3D VIEW",[this]{arena(true);});powerText=label("",W*.93f,45,14);replayTime=0;replaySpeed=.5f;replayPlaying=true;renderReplay();
+ button(15,20,125,50,"BACK",[this]{if(replayFromMatch)match(false);else home();});button(W*.25f,20,W*.16f,50,"PLAY / PAUSE",[this]{if(replayTime>=replayFrames.size()-1)replayTime=0;replayPlaying=!replayPlaying;});button(W*.43f,20,W*.14f,50,"0.5x / 1x",[this]{replaySpeed=replaySpeed<1?1:.5f;});button(W*.59f,20,W*.14f,50,"RESTART",[this]{replayTime=0;replayPlaying=true;});button(W*.75f,20,W*.12f,50,"3D VIEW",[this]{arena(true);});powerText=label("",W*.93f,45,14);replayTime=0;replaySpeed=.5f;replayPlaying=true;renderReplay();log("AXMOL_REPLAY_READY");
 }
 void MainScene::renderReplay(){
  if(!board||replayFrames.empty())return;size_t a=std::min((size_t)replayTime,replayFrames.size()-1),b=std::min(a+1,replayFrames.size()-1);float t=replayTime-a;auto& f=replayFrames[a];auto& g=replayFrames[b];float zoom=1.f+.025f*std::sin(PI*replayTime/std::max(1.f,(float)replayFrames.size()-1));board->setScale(factor*zoom);board->setPosition(W/2-640*factor*zoom,H/2-344*factor*zoom);
@@ -81,7 +81,7 @@ void MainScene::arena(bool useReplay){
  auto addMesh=[world](const std::string& model,const std::string& tex){auto mesh=MeshRenderer::create("elite/3d/"+model+".obj","elite/3d/"+tex+".png");if(mesh){world->addChild(mesh);mesh->setForceDepthWrite(true);}return mesh;};
  auto table=addMesh("base","wood");auto felt=addMesh("felt","cloth"+std::to_string(room));auto rails=addMesh(m==3?"rails_carom":"rails","wood");if(m!=3)addMesh("pockets","black");
  int count=0;for(int i=0;i<25;i++){if(m==3&&i!=0&&i!=1&&i!=3)continue;if(m!=6&&i>15)continue;if(m==6&&i==1)continue;meshBalls[i]=addMesh("sphere",(m==6?"s":m==3?"c":"b")+std::to_string(i));if(meshBalls[i]){meshBalls[i]->setVisible(false);++count;}}
- if(!table||!felt||!rails||count==0){world->removeFromParent();label("3D assets unavailable on this device",W/2,H/2,24);log("AXMOL_3D_ASSET_FAILURE");return;}
+ if(!table||!felt||!rails||count!=(m==3?3:m==6?24:16)){world->removeFromParent();label("3D assets unavailable on this device",W/2,H/2,24);log("AXMOL_3D_ASSET_FAILURE");return;}
  world->setCameraMask(static_cast<unsigned short>(CameraFlag::USER1));
  arenaCamera=Camera::createPerspective(45,W/H,1,800);if(!arenaCamera){world->removeFromParent();return;}arenaCamera->setCameraFlag(CameraFlag::USER1);arenaCamera->setDepth(1);arenaCamera->setBackgroundBrush(CameraBackgroundBrush::createDepthBrush(1));page->addChild(arenaCamera);
  orbit=.55f;orbitSpeed=.20f;replayTime=0;replayPlaying=useReplay;updateArena(0);log("AXMOL_3D_MESH_READY");
