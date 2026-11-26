@@ -51,7 +51,7 @@ jobs:
           JAR="$(find "$SDK/platforms" -name android.jar -type f | sort -V | tail -1)"
           test -f "$JAR"
           mkdir -p /tmp/axmol-java-preflight
-          javac -encoding UTF-8 -source 17 -target 17 -classpath "$JAR" -d /tmp/axmol-java-preflight app/src/main/java/com/ahmednasr/velvetcuetour/*.java nextgen/NativeBridge.java
+          javac -encoding UTF-8 -source 17 -target 17 -classpath "$JAR" -d /tmp/axmol-java-preflight app/src/main/java/com/ahmednasr/velvetcuetour/*.java nextgen/NativeBridge.java nextgen/ClassicModeRules.java
           echo ANDROID_JAVA_BRIDGE_PREFLIGHT_PASSED
       - name: Verify immutable V4.2 reference
         run: |
@@ -125,7 +125,8 @@ jobs:
       - name: Test existing physics
         run: |
           mkdir -p work/tests
-          javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/{Engine,Coach}.java tests/EngineTests.java
+          javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/{Engine,Coach}.java tests/EngineTests.java nextgen/ClassicModeRules.java nextgen/ClassicModeRulesTests.java
+          java -cp work/tests com.ahmednasr.velvetcuetour.ClassicModeRulesTests
           java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/axmol-physics.log
           grep -q ENGINE_TESTS_PASSED=1057 /tmp/axmol-physics.log
       - name: Prepare tools

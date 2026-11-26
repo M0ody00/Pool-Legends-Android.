@@ -11,7 +11,7 @@ if os.environ.get("CMAKE_CXX_COMPILER_LAUNCHER"):
  p.write_text(s)
 p=project/"Source/AppDelegate.cpp";s=p.read_text().replace("ResolutionPolicy::SHOW_ALL","ResolutionPolicy::FIXED_HEIGHT").replace("setStatsDisplay(true)","setStatsDisplay(false)");p.write_text(s)
 app=project/"proj.android/app"
-target=app/"src/com/ahmednasr/velvetcuetour";shutil.copytree(root/"app/src/main/java/com/ahmednasr/velvetcuetour",target,dirs_exist_ok=True);shutil.copy(root/"nextgen/NativeBridge.java",target/"NativeBridge.java")
+target=app/"src/com/ahmednasr/velvetcuetour";shutil.copytree(root/"app/src/main/java/com/ahmednasr/velvetcuetour",target,dirs_exist_ok=True);shutil.copy(root/"nextgen/NativeBridge.java",target/"NativeBridge.java");shutil.copy(root/"nextgen/ClassicModeRules.java",target/"ClassicModeRules.java")
 # Preserve the complete offline V4.2 library and gameplay as a compatibility screen; no network permission.
 p=target/"TourView.java";s=p.read_text(); # network calls remain unreachable without permission
  
@@ -25,7 +25,7 @@ p.write_text(s)
 p=target/"MainActivity.java";s=p.read_text()
 needle="game=new TourView(this,a);setContentView(game);"
 assert needle in s
-s=s.replace(needle,"game=new TourView(this,a);int initial=getIntent().getIntExtra(\"classicStartScreen\",0);if(initial==6||initial==7||initial==8||initial==9||initial==4)game.screen=initial;setContentView(game);")
+s=s.replace(needle,"game=new TourView(this,a);int initial=getIntent().getIntExtra(\"classicStartScreen\",0);if(initial==6||initial==7||initial==8||initial==9||initial==4||initial==5||initial==15||initial==16||initial==17)game.screen=initial;setContentView(game);")
 s=s.replace("dead=true;if(game!=null)game.close();","dead=true;NativeBridge.classicClosed();if(game!=null)game.close();");p.write_text(s)
 activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        com.ahmednasr.velvetcuetour.NativeBridge.attach(this);')
 # Keep UI in the safe area of camera cutouts.
