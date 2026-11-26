@@ -5,8 +5,8 @@ p=project/"Source/AppDelegate.cpp";s=p.read_text().replace("ResolutionPolicy::SH
 app=project/"proj.android/app"
 target=app/"src/com/ahmednasr/velvetcuetour";shutil.copytree(root/"app/src/main/java/com/ahmednasr/velvetcuetour",target,dirs_exist_ok=True);shutil.copy(root/"nextgen/NativeBridge.java",target/"NativeBridge.java")
 # Preserve the complete offline V4.2 library and gameplay as a compatibility screen; no network permission.
-p=target/"TourView.java";s=p.read_text();s=s.replace('void requestOnline(String op,','void requestOnline(String op,') # network calls remain unreachable without permission
-s=s.replace('if(box(x,y,','if(box(x,y,') 
+p=target/"TourView.java";s=p.read_text(); # network calls remain unreachable without permission
+ 
 # Block navigation to online-only screens at their source in click(), leaving offline modes intact.
 s=s.replace('void click(float x,float y){','void click(float x,float y){if(screen==13||screen==14){screen=9;invalidate();return;}')
 s=s.replace('btn(c,1010,21,240,50,"ONLINE",true);','')

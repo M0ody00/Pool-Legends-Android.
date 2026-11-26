@@ -5,6 +5,9 @@ git clone --depth 1 --branch v2.11.2 --recursive https://github.com/axmolengine/
 if ($LASTEXITCODE -ne 0) { throw 'clone failed' }
 $sha = (git -C $engine rev-parse HEAD).Trim()
 if ($sha -ne '41aae3f0b83876cea626ac7d2bc0d792c8e8f1b5') { throw 'unexpected Axmol revision' }
+# Upstream r23d canary artifact was removed (HTTP 404). Use public stable r27d.
+$profiles = Join-Path $engine '1k/build.profiles'
+(Get-Content $profiles -Raw).Replace('ndk=r23d','ndk=r27d').Replace('min_sdk=17','min_sdk=23') | Set-Content $profiles -NoNewline
 python3 tools/pack_assets.py
 if ($LASTEXITCODE -ne 0) { throw 'asset validation failed' }
 Push-Location $engine
