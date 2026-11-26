@@ -27,6 +27,6 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Axmol Android build failed' }
   # Gradle's release APK is unsigned unless a keystore is configured.
   # Discover the universal release APK by its actual contents, then align/sign/verify it.
-  python3 "$root/nextgen/package_apk.py" "$project" "$root/build/Classic-Cue-Tour-Axmol-5.4.1-preview.apk"
+  python3 "$root/nextgen/package_apk.py" "$project" "$root/build/Classic-Cue-Tour-Axmol-5.4.2-preview.apk"
   if ($LASTEXITCODE -ne 0) { throw 'APK packaging/signing verification failed' }
 } finally { Pop-Location }

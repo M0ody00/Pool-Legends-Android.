@@ -47,7 +47,7 @@ def package(project,out):
   run(bt/'apksigner','verify','--verbose','--print-certs','--min-sdk-version','23',signed)
   validate(signed)
   info=run(bt/'aapt','dump','badging',signed,capture_output=True,text=True).stdout
-  for expected in ("package: name='com.ahmednasr.cuetour.nextgen'","sdkVersion:'23'","versionCode='541'","launchable-activity:","arm64-v8a","x86_64"):
+  for expected in ("package: name='com.ahmednasr.cuetour.nextgen'","sdkVersion:'23'","targetSdkVersion:'34'","versionCode='542'","launchable-activity:","arm64-v8a","x86_64"):
    if expected not in info:raise RuntimeError('Manifest check failed: '+expected)
   permissions=run(bt/'aapt','dump','permissions',signed,capture_output=True,text=True).stdout
   if 'android.permission.INTERNET' in permissions:raise RuntimeError('Offline APK unexpectedly has INTERNET permission')

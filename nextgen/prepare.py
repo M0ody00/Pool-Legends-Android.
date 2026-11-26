@@ -16,12 +16,17 @@ p.write_text(s)
 activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        com.ahmednasr.velvetcuetour.NativeBridge.attach(this);')
 # Keep UI in the safe area of camera cutouts.
 s=s.replace('WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES','WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER')
+# Report actual surface bounds for UI automation, including display cutouts and insets.
+s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        final android.view.View gameView = getGLSurfaceView();\n        if (gameView != null) {\n            gameView.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)-> {\n                int[] loc=new int[2]; v.getLocationOnScreen(loc);\n                android.util.Log.i("AXCUE","AXMOL_SURFACE "+loc[0]+" "+loc[1]+" "+v.getWidth()+" "+v.getHeight());\n            });\n        }')
 activity.write_text(s)
 p=app/"AndroidManifest.xml";s=p.read_text();s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>');s=s.replace('xmlns:android="http://schemas.android.com/apk/res/android"','xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"')
 s=s.replace('android:installLocation="auto"','android:installLocation="internalOnly"').replace('android:allowBackup="true"','android:allowBackup="false"').replace('android:icon="@mipmap/ic_launcher"','android:icon="@drawable/ic_launcher"')
 s=s.replace('</application>','<activity android:name="com.ahmednasr.velvetcuetour.MainActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:configChanges="orientation|keyboardHidden|screenSize" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"/>\n    </application>');p.write_text(s)
 shutil.copytree(root/"app/src/main/res/drawable",app/"res/drawable",dirs_exist_ok=True)
-p=app/"build.gradle";s=p.read_text().replace('versionCode 1','versionCode 541').replace('versionName "1.0"','versionName "5.4.1-axmol-preview"').replace('minifyEnabled true','minifyEnabled false').replace('shrinkResources = true','shrinkResources = false');p.write_text(s)
+p=app/"build.gradle";s=p.read_text().replace('versionCode 1','versionCode 542').replace('versionName "1.0"','versionName "5.4.2-axmol-preview"').replace('minifyEnabled true','minifyEnabled false').replace('shrinkResources = true','shrinkResources = false')
+# Sideload preview: retain compile SDK 36 but avoid Android 15's enforced edge-to-edge until the UI is fully inset-aware.
+s=s.replace('targetSdkVersion targetSdk','targetSdkVersion 34')
+p.write_text(s)
 # Preserve the original archive path names and uncompressed audio entries for compatibility.
 with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
  for n in z.namelist():
