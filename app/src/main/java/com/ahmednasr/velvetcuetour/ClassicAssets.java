@@ -23,9 +23,10 @@ public final class ClassicAssets implements Closeable{
    Collections.sort(cues);if(cues.remove("cue_basic.png"))cues.add(0,"cue_basic.png");
    if(cues.isEmpty())throw new IOException("This is not the classic game APK: cue catalog missing");
    for(String r:ROOMS)if(zip.getEntry(HD+"levels-"+r+"-game.plist")==null||zip.getEntry(HD+"levels-"+r+"-game.pvr.ccz")==null)throw new IOException("Missing room: "+r);
-   if(cue(0)==null)throw new IOException("Cue image could not be decoded");
+   for(int i=0;i<cues.size();i++){if(cue(i)==null)throw new IOException("Cue image could not be decoded: "+cues.get(i));}
+   android.util.Log.i("CLASSIC","CUE_DECODE_OK count="+cues.size());
    // Validate every atlas, rather than claiming a successful import for a broken room.
-   for(String r:ROOMS){Bitmap sample=frame("levels-"+r+"-game","cloth_"+r+".png");if(sample==null)throw new IOException("Missing cloth: "+r);}
+   for(String r:ROOMS){String atlas="levels-"+r+"-game";String[] parts={"backgroundBlur","cloth","tableHorizontal","tableHorizontalBottom","tableVertical","tableVerticalRight","tableCorner","tableCornerTopRight","tableCornerBottomLeft","tableCornerBottomRight","cushion01","pocketOutline01","pocket"};for(String part:parts){if(frame(atlas,part+"_"+r+".png")==null)throw new IOException("Missing texture: "+r+"/"+part);}if(image(r+"_MenuImage.png")==null)throw new IOException("Missing room preview: "+r);android.util.Log.i("CLASSIC","ROOM_DECODE_OK "+r);}
   }catch(Exception e){zip.close();throw e;}
  }
  int count(){return cues.size();}

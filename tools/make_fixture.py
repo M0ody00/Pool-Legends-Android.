@@ -15,4 +15,4 @@ for room in rooms:
  frames={part+"_"+room+".png":{"frame":"{{0,0},{64,64}}","rotated":False,"sourceColorRect":"{{0,0},{64,64}}","sourceSize":"{64,64}","offset":"{0,0}"} for part in parts}
  (hd/(stem+".plist")).write_bytes(plistlib.dumps({"frames":frames,"metadata":{"format":2}}))
 # Sound files are deliberately omitted; the importer tolerates optional audio.
-(root/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.geewa.PLTMobile"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="32"/><application android:label="Synthetic import fixture"/></manifest>')
+(root/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.geewa.PLTMobile"><uses-sdk android:minSdkVersion="23" android:targetSdkVersion="32"/><application android:label="Synthetic import fixture" android:hasCode="false"/></manifest>')
