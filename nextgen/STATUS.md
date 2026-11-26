@@ -12,3 +12,6 @@ Distinct unnumbered snooker colors/red balls and yellow/red/white carom set, poc
 
 ## V5.3 integration candidate (unverified)
 Fixed observed Axmol clampf ambiguity; modern table-backed lobby and training academy, bounded last-shot frame playback at 0.5x/1x with gentle camera zoom, local five-level cue upgrades with non-purchasable credits and bounded player-skill adjustment to CPU difficulty. Existing legacy features stay available through compatibility screens. Replay is RAM-only, overhead 2.5D, capped at 900 samples; no MP4 export in native view. No real 3D/PBR in this candidate. Build and device verification pending.
+
+## V5.4 3D showcase candidate (unverified)
+Generated native indexed OBJ table, rails, legs, felt, balls and pocket geometry, with procedural textures, separate perspective camera, orbit control, and actual frame-based 3D replay. Lobby and overhead gameplay remain compatible 2.5D. This is a mesh showcase, not real-time PBR or full 3D interactive gameplay. Mesh loading and device performance require testing. No V6.0 release tag until gates pass.

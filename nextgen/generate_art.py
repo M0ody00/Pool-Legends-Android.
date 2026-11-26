@@ -103,3 +103,49 @@ for i in range(7):
  for x,y,k in [(410,220,8),(445,247,1),(482,205,3),(295,270,0)]:
   ball=Image.open(out/('ball'+str(k)+'.png')).resize((27,27),Image.Resampling.LANCZOS);room.alpha_composite(ball,(x,y))
  save(room,'arena'+str(i))
+
+# Native 3D mesh assets: indexed triangles, explicit normals and UVs.
+meshdir=out/'3d';meshdir.mkdir(exist_ok=True)
+def write_boxes(name,boxes):
+ lines=['o '+name];index=1
+ for x,y,z,w,h,depth in boxes:
+  a,b,c=x-w/2,y-h/2,z-depth/2;A,B,C=x+w/2,y+h/2,z+depth/2
+  faces=[([(a,b,C),(A,b,C),(A,B,C),(a,B,C)],(0,0,1)), ([(A,b,c),(a,b,c),(a,B,c),(A,B,c)],(0,0,-1)), ([(A,b,C),(A,b,c),(A,B,c),(A,B,C)],(1,0,0)), ([(a,b,c),(a,b,C),(a,B,C),(a,B,c)],(-1,0,0)), ([(a,B,C),(A,B,C),(A,B,c),(a,B,c)],(0,1,0)), ([(a,b,c),(A,b,c),(A,b,C),(a,b,C)],(0,-1,0))]
+  for vertices,norm in faces:
+   for v,uv in zip(vertices,[(0,0),(1,0),(1,1),(0,1)]):
+    lines.append('v %g %g %g'%v);lines.append('vt %g %g'%uv);lines.append('vn %g %g %g'%norm)
+   ix=[str(i)+'/'+str(i)+'/'+str(i) for i in range(index,index+4)]
+   lines.append('f '+' '.join([ix[0],ix[1],ix[2]]));lines.append('f '+' '.join([ix[0],ix[2],ix[3]]));index+=4
+ (meshdir/(name+'.obj')).write_text('\n'.join(lines)+'\n')
+write_boxes('base',[(0,-3,0,116,6,52)]+[(x,-16,z,7,26,7) for x in (-48,48) for z in (-18,18)])
+write_boxes('felt',[(0,-.15,0,105,.3,43)])
+write_boxes('rails_carom',[(0,1,23.8,116,2,4.4),(0,1,-23.8,116,2,4.4),(56,1,0,4,2,43),(-56,1,0,4,2,43)])
+write_boxes('rails',[(x,1,z,47,2,4.4) for x in (-27,27) for z in (-23.8,23.8)]+[(x,1,0,4,2,36) for x in (-56,56)])
+write_boxes('pockets',[(x,.02,z,5,.05,5) for x in (-52,0,52) for z in (-21.5,21.5)])
+lines=['o ball'];lat,lon=16,24
+for a in range(lat+1):
+ phi=math.pi*a/lat
+ for b in range(lon+1):
+  theta=2*math.pi*b/lon;x=math.sin(phi)*math.cos(theta);y=math.cos(phi);z=math.sin(phi)*math.sin(theta)
+  lines+=['v %.6f %.6f %.6f'%(1.2*x,1.2*y,1.2*z),'vt %.6f %.6f'%(b/lon,1-a/lat),'vn %.6f %.6f %.6f'%(x,y,z)]
+for a in range(lat):
+ for b in range(lon):
+  k=a*(lon+1)+b+1; q=k+lon+1
+  def f(i):return '%d/%d/%d'%(i,i,i)
+  if a>0:lines.append('f '+' '.join(map(f,(k,k+1,q))))
+  if a<lat-1:lines.append('f '+' '.join(map(f,(k+1,q+1,q))))
+(meshdir/'sphere.obj').write_text('\n'.join(lines)+'\n')
+def texture(name,c):
+ im=Image.new('RGB',(64,64));pix=im.load()
+ for y in range(64):
+  for x in range(64):
+   v=.78+.22*math.sin(math.pi*y/64)+.04*math.cos(x*.7);pix[x,y]=tuple(max(0,min(255,int(k*v))) for k in c)
+ im.save(meshdir/(name+'.png'))
+texture('wood',(110,66,33));texture('black',(8,9,10))
+for i,c in enumerate([(25,102,78),(24,74,133),(105,34,61),(72,48,118),(128,87,39),(20,111,119),(42,117,54)]):texture('cloth'+str(i),c)
+for i in range(16):
+ c=palette[i if i<=8 else i-8];texture('b'+str(i),c)
+ if i>=9:
+  im=Image.open(meshdir/('b'+str(i)+'.png'));d=ImageDraw.Draw(im);d.rectangle((0,0,63,13),fill=(233,230,216));d.rectangle((0,50,63,63),fill=(233,230,216));im.save(meshdir/('b'+str(i)+'.png'))
+for i in range(25):texture('s'+str(i),snooker.get(i,(178,20,28)))
+for i,c in {0:(240,237,223),1:(246,199,24),3:(178,20,28)}.items():texture('c'+str(i),c)
