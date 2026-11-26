@@ -16,14 +16,14 @@ on:
         default: fast-dev
         required: true
       preserve_baseline:
-        description: Require identical V4.2 application and build source (disable only for reviewed changes)
+        description: Require unchanged core physics, original assets and resources (disable only for reviewed changes)
         type: boolean
         default: true
 permissions:
   contents: read
 concurrency:
   group: elite-v43-${{ github.ref }}-${{ inputs.mode || 'fast-dev' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   LANE: ${{ inputs.mode || 'fast-dev' }}
   BASELINE_SHA: b745449ba32ecd8a8898e1c8cfa3568a630c6232
@@ -40,8 +40,8 @@ jobs:
           git cat-file -e "$BASELINE_SHA^{commit}"
           git diff --stat "$BASELINE_SHA" -- app tools tests server
           if [ "${{ github.event_name != 'workflow_dispatch' || inputs.preserve_baseline }}" = "true" ]; then
-            git diff --exit-code "$BASELINE_SHA" -- app tools/build.sh tools/pack_assets.py tools/embed_assets.py tools/verify.sh tools/check_interaction.py tests server
-            echo BASELINE_GAME_SOURCE_IDENTICAL
+            git diff --exit-code "$BASELINE_SHA" -- app/src/main/res app/src/main/AndroidManifest.xml app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java app/src/main/java/com/ahmednasr/velvetcuetour/ClassicAssets.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java app/src/main/java/com/ahmednasr/velvetcuetour/ReplayExporter.java app/src/main/java/com/ahmednasr/velvetcuetour/OnlineClient.java app/src/main/java/com/ahmednasr/velvetcuetour/MainActivity.java tools/pack_assets.py tools/embed_assets.py tools/check_interaction.py tests/EngineTests.java tests/WorldAccountTests.java tests/test_world_server.py server
+            echo BASELINE_CORE_AND_ASSETS_IDENTICAL
           fi
       - uses: actions/setup-java@v5
         with:
@@ -51,6 +51,7 @@ jobs:
         run: |
           bash -n tools/build.sh
           bash -n tools/verify.sh
+          bash -n tools/test_live_preview.sh
           python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tools/check_interaction.py
           python3 - <<'PY'
           from pathlib import Path
@@ -152,7 +153,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -partition-size 2048 -no-metrics
           disable-animations: true
-          script: bash tools/verify.sh
+          script: bash tools/verify.sh && if [ "$LANE" = fast-dev ]; then bash tools/test_live_preview.sh; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

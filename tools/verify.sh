@@ -2,6 +2,10 @@
 set -euo pipefail
 APK=build/Classic-Cue-Tour-Elite-4.2.0.apk
 PKG=com.ahmednasr.cuetour.elite
+if [[ "${LANE:-beta}" == fast-dev ]] && [[ -f build/Classic-Cue-Tour-Elite-4.3.0-dev.apk ]]; then
+ APK=build/Classic-Cue-Tour-Elite-4.3.0-dev.apk
+ PKG=com.ahmednasr.cuetour.elite.dev
+fi
 adb wait-for-device
 adb logcat -c
 cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -s WORLD:I VCT:I CLASSIC:I ULTIMATE:I CHAMPION:I POLISH:I ELITE:I AndroidRuntime:E > /tmp/vct-app-events.log 2>&1 || true; adb logcat -d -b crash > /tmp/vct-crash-buffer.log 2>&1 || true; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
