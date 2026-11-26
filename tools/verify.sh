@@ -120,6 +120,7 @@ wait_current VCT_SCREEN 18
 adb exec-out screencap -p > /tmp/vct-cue-inspect.png
 tap 160 625
 tap 405 625
+adb shell input keyevent KEYCODE_BACK
 change_state 80 45 VCT_SCREEN 18 2
 adb exec-out screencap -p > /tmp/vct-cue-list.png
 change_state 80 45 VCT_SCREEN 2 0

@@ -36,3 +36,5 @@ Creative Studio adds local custom cloth and cue tint, profile sharing, validated
 See RELEASE_READINESS.md for production gates. Private preview is not a commercial launch. Frame sample logging records actual render timing for QA rather than claiming a fixed frame rate.
 
 4.1 UX polish: single match options menu, direct cue collection even during motion/CPU turn (offline freezes, online continues), persistent per-shooter pocket ownership with server ledger, no blue aiming arrow, alpha-trimmed aspect-safe cue rendering, full-detail inspector with tip/grip zoom and equipped-cue comparison, subtle animated highlight, cue equip feedback and safer aim gestures. Wide cue ornaments retain aspect ratio; inspector provides more room. Separate package preserves 4.0. Public hosting remains absent.
+
+Follow-up: any-cue comparison selector, dead-zone gesture reset, final-position power calculation, explicit first placement of ball-in-hand followed by direct aiming, safe touch handling during cue stroke, legacy-server ledger fallback (unknown older pots not guessed).
