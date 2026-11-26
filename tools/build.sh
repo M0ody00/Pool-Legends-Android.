@@ -8,7 +8,7 @@ mkdir -p build work/gen work/classes work/dex work/tests
 python3 tools/pack_assets.py
 javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
-grep -q ENGINE_TESTS_PASSED=14 /tmp/vct-engine.log
+grep -q ENGINE_TESTS_PASSED=17 /tmp/vct-engine.log
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')

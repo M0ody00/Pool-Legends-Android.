@@ -9,5 +9,6 @@ public final class EngineTests {
  e.reset(9);e.shoot(0,.5,0,0);e.first=1;e.sunk.add(9);e.finish();check(e.winner==0,"legal nine");
  e.reset(9);e.shoot(0,.5,0,0);e.first=3;e.sunk.add(9);e.ball(9).live=false;e.finish();check(e.winner<0&&e.ball(9).live&&e.ballInHand,"illegal nine respot");
  e.reset(8);double[] a=e.cpu(2);check(Double.isFinite(a[0])&&a[1]>.1,"CPU");e.reset(8);e.ballInHand=true;check(!e.place(e.ball(1).x,e.ball(1).y),"placement overlap");check(e.place(250,250),"placement free");
+ e.reset(8);e.timeout();check(e.player==1&&e.ballInHand&&e.white().live,"timeout switches turn and grants ball in hand");e.shoot(0,.5,0,0);int player=e.player;e.timeout();check(e.player==player&&e.moving,"timeout ignored during motion");e.reset(8);double[] easy=e.cpu(0),hard=e.cpu(2);check(Double.isFinite(easy[0])&&Double.isFinite(hard[0])&&hard[1]>=.12&&hard[1]<=1,"AI difficulty range");
  System.out.println("ENGINE_TESTS_PASSED="+count);}
 }

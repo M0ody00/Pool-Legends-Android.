@@ -116,7 +116,7 @@ tap 1130 397
 wait_seen "CUE_SELECTED 1"
 adb exec-out screencap -p > /tmp/vct-cue-list.png
 change_state 80 45 VCT_SCREEN 2 0
-change_state 210 370 VCT_SCREEN 0 1
+change_state 210 468 VCT_SCREEN 0 1
 tap 1100 620
 wait_current VENUE_PREVIEW 1
 adb exec-out screencap -p > /tmp/vct-clubs.png
@@ -142,6 +142,8 @@ wait_seen "SPIN_DONE"
 game_tap -58 105
 wait_seen "CUES_OPEN true"
 wait_current VCT_SCREEN 2
+adb exec-out screencap -p > /tmp/vct-cue-fan.png
+tap 1120 45
 tap 1130 563
 wait_seen "CUE_SELECTED 2"
 wait_current VCT_SCREEN 3
@@ -163,6 +165,23 @@ tap 530 468
 wait_seen "MATCH_RESTORED"
 wait_current VCT_SCREEN 3
 assert_alive
+game_tap 55 40
+tap 640 413
+wait_current VCT_SCREEN 0
+change_state 1110 610 VCT_SCREEN 0 4
+tap 470 608
+wait_seen "SETTING 4"
+tap 470 608
+change_state 80 45 VCT_SCREEN 4 0
+change_state 1110 60 VCT_SCREEN 0 6
+adb exec-out screencap -p > /tmp/vct-profile.png
+change_state 80 45 VCT_SCREEN 6 0
+change_state 210 558 VCT_SCREEN 0 7
+adb exec-out screencap -p > /tmp/vct-career.png
+change_state 80 45 VCT_SCREEN 7 0
+change_state 530 558 VCT_SCREEN 0 8
+adb exec-out screencap -p > /tmp/vct-tricks.png
+change_state 80 45 VCT_SCREEN 8 0
 adb logcat -b crash -d > /tmp/vct-crash.log
 if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
 adb push "$APK" /data/local/tmp/velvet.apk
