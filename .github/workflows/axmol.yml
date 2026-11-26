@@ -45,13 +45,22 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I nextgen nextgen/test_runtime_tuning.cpp -o /tmp/test-runtime-tuning
           /tmp/test-runtime-tuning
           python3 nextgen/test_package_apk.py
+      - name: Compile Android Java bridge before native build
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          JAR="$(find "$SDK/platforms" -name android.jar -type f | sort -V | tail -1)"
+          test -f "$JAR"
+          mkdir -p /tmp/axmol-java-preflight
+          javac -encoding UTF-8 -source 17 -target 17 -classpath "$JAR" -d /tmp/axmol-java-preflight app/src/main/java/com/ahmednasr/velvetcuetour/*.java nextgen/NativeBridge.java
+          echo ANDROID_JAVA_BRIDGE_PREFLIGHT_PASSED
       - name: Verify immutable V4.2 reference
         run: |
           git fetch --no-tags origin elite-v42
           test "$(git rev-parse FETCH_HEAD)" = b745449ba32ecd8a8898e1c8cfa3568a630c6232
           git diff --exit-code FETCH_HEAD HEAD -- app tests server
       - name: Restore native compiler cache
-        uses: actions/cache@v4
+        id: native-cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
           key: axmol-2.11.2-r27d-ubuntu24-ccache-v2-${{ env.AXMOL_BUILD_MODE }}-${{ github.sha }}
@@ -73,7 +82,8 @@ jobs:
           path: work/reference.apk
           key: classic-source-9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193
       - name: Restore generated art
-        uses: actions/cache@v4
+        id: generated-cache
+        uses: actions/cache/restore@v4
         with:
           path: work/generated
           key: rapid-art-${{ runner.os }}-${{ hashFiles('nextgen/prepare.py','nextgen/generate_art.py','nextgen/cache_art.py','nextgen/extract_classic_rooms.py','nextgen/compose_classic_tables.py') }}
@@ -145,6 +155,20 @@ jobs:
             ccache --show-stats
             if [ -f "$CCACHE_STATSLOG" ]; then ccache --show-log-stats || true; fi
           fi
+      - name: Save compiled object cache even if later packaging fails
+        if: always() && steps.native-cache.outputs.cache-primary-key != '' && steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+      - name: Save validated generated asset cache
+        if: always() && steps.generated-cache.outputs.cache-primary-key != '' && steps.generated-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: work/generated
+          key: ${{ steps.generated-cache.outputs.cache-primary-key }}
       - name: Verify APK and ABIs
         run: |
           python3 nextgen/verify_apk.py build/*.apk

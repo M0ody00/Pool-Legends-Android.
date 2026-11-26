@@ -36,7 +36,7 @@ public final class NativeBridge {
  java.util.Arrays.fill(frame,12,frame.length,0);float t=e.moving?(float)Math.max(0,Math.min(1,e.accumulator/Engine.STEP)):1;
  for(Engine.Ball b:e.balls){int i=12+b.id*6;frame[i]=b.live?1:0;frame[i+1]=(float)(b.prevX+(b.x-b.prevX)*t);frame[i+2]=(float)(b.prevY+(b.y-b.prevY)*t);frame[i+3]=(float)b.rotation;frame[i+4]=(float)b.z;frame[i+5]=e.potOwner[b.id]+1;}
  return frame;}
- public static boolean shoot(float a,float p,float sx,float sy){if(opponent==1&&e.player==1)return false;if(e.mode==10&&e.calledPocket<0)return false;shooter=e.player;prePots=e.pottedCount(shooter);boolean ok=e.shoot(a,p,sx,sy);if(ok){humanShot=true;matchShots++;android.content.SharedPreferences p=profile();if(p!=null)p.edit().putInt("shots",p.getInt("shots",0)+1).apply();Log.i("AXCUE","NATIVE_SHOT");}return ok;}
+ public static boolean shoot(float a,float power,float sx,float sy){if(opponent==1&&e.player==1)return false;if(e.mode==10&&e.calledPocket<0)return false;shooter=e.player;prePots=e.pottedCount(shooter);boolean ok=e.shoot(a,power,sx,sy);if(ok){humanShot=true;matchShots++;android.content.SharedPreferences p=profile();if(p!=null)p.edit().putInt("shots",p.getInt("shots",0)+1).apply();Log.i("AXCUE","NATIVE_SHOT");}return ok;}
  public static boolean place(float x,float y){if(opponent==1&&e.player==1)return false;boolean ok=e.place(e.openingPlacement()?Math.min(e.openingLimit(),x):x,y);if(ok)Log.i("AXCUE","NATIVE_PLACE");return ok;}
  public static void callPocket(int i){if(i>=0&&i<6&&!e.moving){e.calledPocket=i;e.calledBall=e.low();}}
  public static float[] coach(){Coach.Plan p=Coach.plan(e);return p==null?new float[0]:new float[]{(float)p.angle,(float)p.power};}

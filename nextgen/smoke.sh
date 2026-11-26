@@ -10,7 +10,7 @@ adb shell wm dismiss-keyguard || true
 adb install build/*.apk
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-wait_event(){ for i in $(seq 1 "${2:-60}"); do if adb logcat -d -s AXCUE:I | grep -q "$1"; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
+wait_event(){ for i in $(seq 1 "${2:-60}"); do if adb logcat -d -s AXCUE:I | grep -F "$1" >/dev/null; then echo "PASS $1"; return; fi; sleep 1; done; echo "Missing $1"; exit 1; }
 wait_event AXMOL_SCENE_READY
 wait_event AXMOL_SURFACE
 # If the system tutorial still appears, acknowledge the actual overlay button
@@ -62,8 +62,10 @@ wait_event AXMOL_3D_MESH_READY
 sleep 2
 adb exec-out screencap -p > /tmp/axmol-3d-arena.png
 # Use position inside the fixed-width controls even on wide screens.
+adb logcat -c
 tap 55 940
 wait_event 'AXMOL_BUTTON BACK'
+wait_event CLASSIC_NATIVE_HOME_RENDERED
 sleep 1
 tap 164 525
 wait_event 'CLASSIC_NATIVE_VENUES_RENDERED 0'
