@@ -201,7 +201,27 @@ adb exec-out screencap -p > /tmp/vct-world-hub.png
 change_state 220 235 VCT_SCREEN 9 10
 adb exec-out screencap -p > /tmp/vct-world-tour.png
 change_state 80 45 VCT_SCREEN 10 9
-change_state 80 45 VCT_SCREEN 9 0
+change_state 865 45 VCT_SCREEN 9 15
+adb exec-out screencap -p > /tmp/vct-champion-modes.png
+change_state 1115 45 VCT_SCREEN 15 17
+adb exec-out screencap -p > /tmp/vct-studio.png
+change_state 80 45 VCT_SCREEN 17 15
+tap 230 425
+wait_seen "VARIANT 4"
+wait_current VCT_SCREEN 3
+assert_alive
+adb exec-out screencap -p > /tmp/vct-coach.png
+game_tap 55 40
+tap 640 413
+wait_current VCT_SCREEN 0
+# Navigate the accessibility menu and verify back navigation.
+change_state 1110 610 VCT_SCREEN 0 4
+tap 150 685
+wait_current VCT_SCREEN 16
+tap 1000 180
+tap 1000 180
+change_state 80 45 VCT_SCREEN 16 4
+change_state 80 45 VCT_SCREEN 4 0
 # Real network integration: Android client connects over ADB reverse to a disposable server.
 # No production endpoint, user account, or external network is involved.
 mkdir -p work/ui-server

@@ -32,3 +32,5 @@ Champion development branch: original room cloth colors sampled from source atla
 Champion experiments: local called 10-ball, simplified shared-cue 3-cushion, survival, offline geometry coach, elevation/jump and swerve approximation, local best-of score, equal equipment setting, cloth presets, accessibility, partial Arabic key labels. 800 additional short deterministic shot assertions. Experimental modes are not certified federation rules. Advanced stroke simulation is practice-only; standard online physics stays unchanged.
 
 Creative Studio adds local custom cloth and cue tint, profile sharing, validated challenge import/export, UK-style red/yellow layout with simplified 8-ball rules, local rotating teams, local knockout rounds, custom shot clock, and experimental MP4 overhead replay via Android's H.264 encoder and user-chosen document. Device codec compatibility and all new screens still require runtime testing. No public posting is automated.
+
+See RELEASE_READINESS.md for production gates. Private preview is not a commercial launch. Frame sample logging records actual render timing for QA rather than claiming a fixed frame rate.
