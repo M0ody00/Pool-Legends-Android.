@@ -31,7 +31,7 @@ APK=build/Classic-Local-Tour-1.0.0.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
 "$BT/aapt" dump badging "$APK" | tee /tmp/vct-manifest.log
-grep -q "package: name='com.ahmednasr.velvetcuetour'" /tmp/vct-manifest.log
+grep -q "package: name='com.ahmednasr.classiclocal'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 unzip -tq "$APK"

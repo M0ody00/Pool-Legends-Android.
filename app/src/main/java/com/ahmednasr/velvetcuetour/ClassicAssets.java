@@ -46,7 +46,7 @@ public final class ClassicAssets implements Closeable{
   for(int t=x.next();t!=XmlPullParser.END_DOCUMENT;t=x.next()){
    if(t==XmlPullParser.START_TAG){
     String tag=x.getName();
-    if("key".equals(tag)){String val=x.nextText();if(!inFrames&&"frames".equals(val)){inFrames=true;frameDepth=x.getDepth()+1;}else if(inFrames&&x.getDepth()==frameDepth+1){name=val;current=new Frame();}else if(current!=null){key=val;}}
+    if("key".equals(tag)){String val=x.nextText();if(!inFrames&&"frames".equals(val)){inFrames=true;frameDepth=x.getDepth();}else if(inFrames&&x.getDepth()==frameDepth+1){name=val;current=new Frame();}else if(current!=null){key=val;}}
     else if(current!=null&&"string".equals(tag)){String val=x.nextText();if("frame".equals(key))current.rect=nums(val);else if("sourceSize".equals(key))current.source=nums(val);else if("sourceColorRect".equals(key))current.trim=nums(val);}
     else if(current!=null&&"true".equals(tag)&&"rotated".equals(key))current.rotated=true;
    }else if(t==XmlPullParser.END_TAG&&"dict".equals(x.getName())){
