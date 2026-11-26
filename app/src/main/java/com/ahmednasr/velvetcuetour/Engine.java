@@ -13,7 +13,7 @@ public final class Engine {
  public int snookerPhase=0,snookerNext=2;
  public String message="Break to start";
  public double spinX,spinY,clock=0;
- public int impacts,pockets;
+ public int impacts,pockets,railHits;
  public static final class Ball {
   public final int id; public double x,y,vx,vy;public boolean live=true;
   Ball(int n,double x,double y){id=n;this.x=x;this.y=y;}
@@ -21,7 +21,7 @@ public final class Engine {
  public Ball ball(int id){for(Ball b:balls)if(b.id==id)return b;return null;}
  public Ball white(){return ball(0);}
  public void reset(int m){
-  mode=m;balls.clear();sunk.clear();groups=new int[]{0,0};score=new int[]{0,0};player=0;winner=-1;first=-1;turn=0;expected=1;moving=false;rail=false;scratch=false;ballInHand=false;breakShot=true;snookerPhase=0;snookerNext=2;clock=0;impacts=0;pockets=0;message="Break to start";
+  mode=m;balls.clear();sunk.clear();groups=new int[]{0,0};score=new int[]{0,0};player=0;winner=-1;first=-1;turn=0;expected=1;moving=false;rail=false;scratch=false;ballInHand=false;breakShot=true;snookerPhase=0;snookerNext=2;clock=0;impacts=0;pockets=0;railHits=0;message="Break to start";
   balls.add(new Ball(0,350,376));
   if(m==8){int[] ids={1,10,2,11,8,3,4,12,5,13,14,6,15,7,9};int k=0;for(int row=0;row<5;row++)for(int j=0;j<=row;j++)balls.add(new Ball(ids[k++],850+row*21.1,376+(j-row/2.0)*24.4));}
   else if(m==9){int[] rows={1,2,3,2,1},ids={1,2,3,4,9,5,6,7,8};int k=0;for(int row=0;row<rows.length;row++)for(int j=0;j<rows[row];j++)balls.add(new Ball(ids[k++],850+row*21.2,376+(j-(rows[row]-1)/2.0)*24.4));}
@@ -37,7 +37,7 @@ public final class Engine {
  public boolean shoot(double angle,double power,double sx,double sy){if(moving||winner>=0||power<.035||!white().live)return false;expected=mode==9?low():mode==6?(snookerPhase==0?10:snookerPhase==1?0:snookerNext):(groups[player]==0?0:remain(groups[player])==0?8:groups[player]);first=-1;sunk.clear();scratch=false;rail=false;spinX=sx;spinY=sy;Ball w=white();w.vx=Math.cos(angle)*(230+power*1850);w.vy=Math.sin(angle)*(230+power*1850);moving=true;ballInHand=false;turn++;clock=0;message="";return true;}
  public void advance(double dt){if(!moving)return;double left=Math.min(dt,.07);while(left>1e-8&&moving){double d=Math.min(left,1.0/240);step(d);left-=d;}}
  public void step(double dt){
-  for(Ball b:balls)if(b.live){b.x+=b.vx*dt;b.y+=b.vy*dt;boolean pot=false;for(double[] p:POCKETS)if(Math.hypot(b.x-p[0],b.y-p[1])<22){pot=true;break;}if(pot){b.live=false;b.vx=b.vy=0;pockets++;if(b.id==0)scratch=true;else sunk.add(b.id);continue;}if(b.x<L+RAD){b.x=L+RAD;b.vx=Math.abs(b.vx)*.79;rail=true;if(b.id==0)b.vy+=spinX*Math.abs(b.vx)*.12;}if(b.x>R-RAD){b.x=R-RAD;b.vx=-Math.abs(b.vx)*.79;rail=true;if(b.id==0)b.vy+=spinX*Math.abs(b.vx)*.12;}if(b.y<T+RAD){b.y=T+RAD;b.vy=Math.abs(b.vy)*.79;rail=true;if(b.id==0)b.vx-=spinX*Math.abs(b.vy)*.12;}if(b.y>B-RAD){b.y=B-RAD;b.vy=-Math.abs(b.vy)*.79;rail=true;if(b.id==0)b.vx-=spinX*Math.abs(b.vy)*.12;}}
+  for(Ball b:balls)if(b.live){b.x+=b.vx*dt;b.y+=b.vy*dt;boolean pot=false;for(double[] p:POCKETS)if(Math.hypot(b.x-p[0],b.y-p[1])<22){pot=true;break;}if(pot){b.live=false;b.vx=b.vy=0;pockets++;if(b.id==0)scratch=true;else sunk.add(b.id);continue;}if(b.x<L+RAD){b.x=L+RAD;b.vx=Math.abs(b.vx)*.79;rail=true;railHits++;if(b.id==0)b.vy+=spinX*Math.abs(b.vx)*.12;}if(b.x>R-RAD){b.x=R-RAD;b.vx=-Math.abs(b.vx)*.79;rail=true;railHits++;if(b.id==0)b.vy+=spinX*Math.abs(b.vx)*.12;}if(b.y<T+RAD){b.y=T+RAD;b.vy=Math.abs(b.vy)*.79;rail=true;railHits++;if(b.id==0)b.vx-=spinX*Math.abs(b.vy)*.12;}if(b.y>B-RAD){b.y=B-RAD;b.vy=-Math.abs(b.vy)*.79;rail=true;railHits++;if(b.id==0)b.vx-=spinX*Math.abs(b.vy)*.12;}}
   for(int i=0;i<balls.size();i++){Ball a=balls.get(i);if(!a.live)continue;for(int j=i+1;j<balls.size();j++){Ball b=balls.get(j);if(!b.live)continue;double dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>=4*RAD*RAD)continue;double d=Math.sqrt(Math.max(d2,.0001));double nx=d2<.0001?1:dx/d,ny=d2<.0001?0:dy/d;double overlap=(RAD*2-d+.01)*.5;a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;double vn=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(vn>0){double impulse=vn*.95;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;if(vn>35)impacts++;if(first<0&&(a.id==0||b.id==0)){first=a.id==0?b.id:a.id;Ball w=white();double s=vn*spinY*.22;w.vx+=(a.id==0?nx:-nx)*s;w.vy+=(a.id==0?ny:-ny)*s;}}}}
   boolean stopped=true;for(Ball b:balls)if(b.live){double v=Math.hypot(b.vx,b.vy);double next=Math.max(0,v-(45+v*.60)*dt);if(next<5){b.vx=b.vy=0;}else{b.vx*=next/v;b.vy*=next/v;stopped=false;}}
   clock+=dt;if(stopped||clock>30){for(Ball b:balls)b.vx=b.vy=0;moving=false;finish();}

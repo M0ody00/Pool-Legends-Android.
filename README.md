@@ -10,3 +10,5 @@ New package `com.ahmednasr.cuetour.interactive` to avoid signature conflicts wit
 1.2 compact: read graphics from installed APK directly; stream stored MP3 via file descriptor, no duplicate archive or audio file extraction. Package identity new. APK installs internally. Space must still satisfy Android system reserve. No physical ColorOS verification.
 
 1.3 interactive: original UI textures, large cue and room previews, carousel swipe, explicit USE, local (not official original) cue ratings applied to power/spin/guide, right-side vertical power and spin ball, menu and match audio. Wide screens use adaptive game layout. Actual device sound output remains to be verified.
+
+1.3 rendering fix: balance Canvas stack for conditional modal and board. Require a completed frame, live process, power change low/high, nonzero spin, actual shot parameters and strike playback; cushion sound uses rail collision counter. Original assets retained. Test logs prove playback API requests, not audible output on physical phones.

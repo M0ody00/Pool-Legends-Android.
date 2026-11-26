@@ -23,7 +23,8 @@ seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); grep -qE "$1" <<< 
 latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
-wait_seen(){ for i in $(seq 1 25); do if seen "$1"; then return 0; fi; sleep 1; done; echo "Missing expected event: $1"; return 1; }
+assert_alive(){ local crash; crash=$(adb logcat -b crash -d); if grep -F "$PKG" <<< "$crash"; then echo "Application crashed"; return 1; fi; adb shell pidof "$PKG" | grep -Eq "[0-9]+"; }
+wait_seen(){ for i in $(seq 1 40); do if seen "$1"; then return 0; fi; assert_alive || return 1; sleep 1; done; echo "Missing expected event: $1"; return 1; }
 wait_seen STANDALONE_READY
 adb shell run-as "$PKG" du -sk files cache > /tmp/vct-storage.log 2>&1 || true
 if adb shell run-as "$PKG" ls files 2>/dev/null | grep -q classic-bundled; then echo "Unexpected duplicate asset copy"; exit 1; fi
@@ -81,6 +82,9 @@ wait_current VENUE_PREVIEW 1
 adb exec-out screencap -p > /tmp/vct-clubs.png
 transition 640 605 VCT_MATCH_STARTED
 wait_seen 'VCT_SCREEN 3'
+wait_seen 'SCREEN_RENDERED 3'
+assert_alive
+adb exec-out screencap -p > /tmp/vct-game-before-controls.png
 # Right-edge controls use the actual landscape viewport and uniform scaling.
 game_tap(){
  local vp xy
@@ -94,12 +98,61 @@ PY
 )
  adb shell input tap $xy
 }
+game_tap -61 460
+wait_seen 'POWER_SET 1[0-9]
+adb exec-out screencap -p > /tmp/vct-match.png
+game_tap -61 618
+wait_seen VCT_SHOT
+wait_seen 'SHOT_PARAMS power=8[0-9] spin=[1-9][0-9],-[1-9][0-9]'
+wait_seen 'SOUND_PLAY id=3 stream=[1-9][0-9]*'
+assert_alive
+sleep 5
+assert_alive
+adb exec-out screencap -p > /tmp/vct-shot.png
+adb logcat -b crash -d > /tmp/vct-crash.log
+if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
+adb push "$APK" /data/local/tmp/velvet.apk
+adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
+grep -q '^Success' /tmp/vct-pm-install.log
+adb shell rm /data/local/tmp/velvet.apk
+# Remove only the test app on the disposable emulator and verify a second clean install.
+adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
+grep -q '^Success' /tmp/vct-uninstall.log
+adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
+grep -q '^Success' /tmp/vct-clean-reinstall.log
+echo CLEAN_INSTALL_REINSTALL_PASSED
+echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
+
 game_tap -61 220
-wait_seen 'POWER_SET'
+wait_seen 'POWER_SET 8[0-9]
+adb exec-out screencap -p > /tmp/vct-match.png
+game_tap -61 618
+wait_seen VCT_SHOT
+wait_seen 'SOUND_PLAY .*stream=[1-9]'
+sleep 5
+adb shell pidof "$PKG" | grep -Eq '[0-9]+'
+adb exec-out screencap -p > /tmp/vct-shot.png
+adb logcat -b crash -d > /tmp/vct-crash.log
+if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
+adb push "$APK" /data/local/tmp/velvet.apk
+adb shell pm install -r /data/local/tmp/velvet.apk | tee /tmp/vct-pm-install.log
+grep -q '^Success' /tmp/vct-pm-install.log
+adb shell rm /data/local/tmp/velvet.apk
+# Remove only the test app on the disposable emulator and verify a second clean install.
+adb uninstall "$PKG" | tee /tmp/vct-uninstall.log
+grep -q '^Success' /tmp/vct-uninstall.log
+adb install --no-streaming "$APK" | tee /tmp/vct-clean-reinstall.log
+grep -q '^Success' /tmp/vct-clean-reinstall.log
+echo CLEAN_INSTALL_REINSTALL_PASSED
+echo INSTALL_LAUNCH_MATCH_SHOT_AND_UPDATE_PASSED
+
 game_tap -61 53
+wait_seen 'SPIN_OPEN'
 tap 686 322
-wait_seen 'SPIN_SET'
+wait_seen 'SPIN_SET [1-9][0-9] -[1-9][0-9]'
 tap 640 507
+wait_seen 'SPIN_DONE'
+assert_alive
 adb exec-out screencap -p > /tmp/vct-match.png
 game_tap -61 618
 wait_seen VCT_SHOT
