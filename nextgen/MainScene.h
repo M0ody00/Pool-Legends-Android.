@@ -19,9 +19,9 @@ private:
  std::array<ax::Sprite*,25> highlights{};
  std::array<ax::Vec2,6> pockets{{{116,558},{640,558},{1164,558},{116,130},{640,130},{1164,130}}};
  ax::Vec2 origin; float W=1280,H=720, factor=1,angle=0,target=0,power=0,sx=0,sy=0,downY=0,life=0;
- int mode=8,opp=1,difficulty=1,quality=1,room=0,screen=0,gesture=0,activeTouch=-1,called=-1,lastHits=0,lastPots=0,turn=0;
+ int mode=8,opp=1,difficulty=1,quality=1,room=0,screen=0,gesture=0,activeTouch=-1,called=-1,lastHits=0,lastPots=0,turn=0,cueId=0,cuePreview=0,cueReturn=0,musicId=-1,coachTurn=-1; float coachAngle=0,coachPower=0; bool musicOn=true;
  bool spin=false,paused=false,coachOn=false,guideOn=true; float cpuAngle=0;
- void home(); void match(bool reset);void options();void clear();void controls();void cueSpin();
+ void home(); void match(bool reset);void options();void cues();void modes();void music();void clear();void controls();void cueSpin();
  void button(float x,float y,float w,float h,const std::string& title,std::function<void()> fn,bool primary=false);
  ax::Label* label(const std::string&,float,float,float,ax::Color3B color=ax::Color3B::WHITE);
  ax::Sprite* sprite(const std::string&,float,float,float,float,int z=0,ax::Node* parent=nullptr);

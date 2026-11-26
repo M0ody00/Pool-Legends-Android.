@@ -20,6 +20,8 @@ public final class NativeBridge {
  public static boolean place(float x,float y){if(opponent==1&&e.player==1)return false;boolean ok=e.place(e.openingPlacement()?Math.min(e.openingLimit(),x):x,y);if(ok)Log.i("AXCUE","NATIVE_PLACE");return ok;}
  public static void callPocket(int i){if(i>=0&&i<6&&!e.moving){e.calledPocket=i;e.calledBall=e.low();}}
  public static float[] coach(){Coach.Plan p=Coach.plan(e);return p==null?new float[0]:new float[]{(float)p.angle,(float)p.power};}
+ public static int loadCue(){Activity a=activity.get();return a==null?0:a.getSharedPreferences("axmol_offline",0).getInt("cue",0);}
+ public static void saveCue(int id){Activity a=activity.get();if(a!=null&&id>=0&&id<269)a.getSharedPreferences("axmol_offline",0).edit().putInt("cue",id).apply();}
  public static void legacy(){Activity a=activity.get();if(a!=null)a.runOnUiThread(()->a.startActivity(new Intent(a,MainActivity.class)));}
  public static void save(){Activity a=activity.get();if(a!=null&&!e.moving&&initialized&&e.winner<0)a.getSharedPreferences("axmol_offline",0).edit().putString("state",MatchState.write(e)).putString("ledger",e.potLedger()).putInt("opponent",opponent).putInt("difficulty",difficulty).apply();}
  public static int resume(){Activity a=activity.get();if(a==null)return -1;try{android.content.SharedPreferences p=a.getSharedPreferences("axmol_offline",0);String s=p.getString("state","");if(s.isEmpty())return -1;MatchState.read(e,s);e.readPotLedger(p.getString("ledger",""));for(Engine.Ball b:e.balls){b.prevX=b.x;b.prevY=b.y;}opponent=p.getInt("opponent",1);difficulty=p.getInt("difficulty",1);initialized=true;wait=0;return opponent;}catch(Exception ex){return -1;}}

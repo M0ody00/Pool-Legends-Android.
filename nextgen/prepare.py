@@ -9,6 +9,9 @@ p=target/"TourView.java";s=p.read_text();s=s.replace('void requestOnline(String 
 s=s.replace('if(box(x,y,','if(box(x,y,') 
 # Block navigation to online-only screens at their source in click(), leaving offline modes intact.
 s=s.replace('void click(float x,float y){','void click(float x,float y){if(screen==13||screen==14){screen=9;invalidate();return;}')
+s=s.replace('btn(c,1010,21,240,50,"ONLINE",true);','')
+s=s.replace('if(box(x,y,1010,21,240,50)){screen=13;return;}','')
+
 p.write_text(s)
 activity=next(app.glob("src/**/AppActivity.java"));s=activity.read_text();s=s.replace('super.onCreate(savedInstanceState);','super.onCreate(savedInstanceState);\n        com.ahmednasr.velvetcuetour.NativeBridge.attach(this);')
 # Keep UI in the safe area of camera cutouts.
@@ -24,6 +27,21 @@ with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
  for n in z.namelist():
   if n.startswith("assets/") and not n.endswith("/"):
    dest=project/"Content"/n[len("assets/"):];dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(z.read(n))
+# Generate alpha-trimmed, horizontally oriented GPU sprites for every original cue.
+from PIL import Image
+import json
+cues=sorted((project/"Content/Graphics/hd").glob("cue_*.png"))
+basic=next(p for p in cues if p.name=="cue_basic.png");cues.remove(basic);cues.insert(0,basic)
+assert len(cues)==269
+dest=project/"Content/elite/cues";dest.mkdir(parents=True,exist_ok=True)
+names=[];aspect=[]
+for i,p in enumerate(cues):
+ im=Image.open(p).convert("RGBA");box=im.getchannel("A").getbbox()
+ if box:im=im.crop(box)
+ im=im.transpose(Image.Transpose.ROTATE_270);im.thumbnail((1500,350),Image.Resampling.LANCZOS)
+ im.save(dest/(str(i)+".png"),optimize=True)
+ names.append(re.sub(r"([a-z0-9])([A-Z])",r"\1 \2",p.stem[4:]));aspect.append(im.height/im.width)
+(project/"Source/CueCatalog.h").write_text("#pragma once\nstatic constexpr const char* cueNames[]={"+",".join(json.dumps(n) for n in names)+"};\nstatic constexpr float cueAspect[]={"+",".join("%.7ff"%n for n in aspect)+"};\n")
 # Configure name and minimum SDK via the generated project's build profiles, not an unpinned SDK.
 p=project/".axproj";print("AXPROJ",p.read_text() if p.exists() else "generated defaults")
 print("AXMOL_TEMPLATE_PREPARED",activity)

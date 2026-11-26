@@ -18,7 +18,7 @@ for i in range(9):
 save(im,'lobby')
 for n,a,b in [('button',(32,66,88),(15,31,46)),('button_gold',(98,77,36),(53,42,23))]:
  im=gradient(320,96,a,b).convert('RGBA');mask=Image.new('L',im.size);ImageDraw.Draw(mask).rounded_rectangle((1,1,318,94),radius=16,fill=255);im.putalpha(mask);d=ImageDraw.Draw(im);d.rounded_rectangle((1,1,318,94),radius=16,outline=(192,158,92,255) if 'gold' in n else (82,119,143,255),width=2);d.line((19,4,301,4),fill=(255,255,255,50),width=2);save(im,n)
-for i,col in enumerate([(25,102,78),(24,74,133),(105,34,61)]):
+for i,col in enumerate([(25,102,78),(24,74,133),(105,34,61),(72,48,118),(128,87,39),(20,111,119),(42,117,54)]):
  im=Image.new('RGBA',(1160,520),(0,0,0,0));d=ImageDraw.Draw(im);d.rounded_rectangle((2,2,1157,517),radius=35,fill=(26,17,14),outline=(177,123,70),width=3)
  for y in range(7,513):
   c=blend((92,52,32),(37,22,19),abs(y-260)/260);d.line((18,y,1142,y),fill=c)
