@@ -1,7 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.velvetcuetour" android:versionCode="100" android:versionName="1.0.0-alpha" android:installLocation="internalOnly">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.classiclocal" android:versionCode="100" android:versionName="1.0.0-alpha" android:installLocation="internalOnly">
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="32"/>
- <application android:label="Velvet Cue Tour" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:supportsRtl="true">
-  <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
+ <queries><package android:name="com.geewa.PLTMobile"/></queries>
+ <application android:label="Classic Local Tour" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:supportsRtl="true">
+  <activity android:name="com.ahmednasr.velvetcuetour.MainActivity" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
  </application>

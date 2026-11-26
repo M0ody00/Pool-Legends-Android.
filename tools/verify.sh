@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Velvet-Cue-Tour-1.0.0.apk
-PKG=com.ahmednasr.velvetcuetour
+APK=build/Classic-Local-Tour-1.0.0.apk
+PKG=com.ahmednasr.classiclocal
 adb wait-for-device
 adb logcat -c
 cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -12,11 +12,13 @@ adb shell wm dismiss-keyguard || true
 adb install --no-streaming "$APK" | tee /tmp/vct-install.log
 grep -q '^Success' /tmp/vct-install.log
 adb shell pm path "$PKG" | grep -q '^package:'
-adb shell am start -W -n "$PKG/.MainActivity" | tee /tmp/vct-launch.log
+adb install --no-streaming build/test-fixture.apk
+adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
 seen(){ adb logcat -d -s VCT:I | grep -q "$1"; }
 wait_seen(){ for i in $(seq 1 25); do if seen "$1"; then return 0; fi; sleep 1; done; echo "Missing expected event: $1"; return 1; }
 wait_seen VCT_READY
+adb logcat -d -s CLASSIC:I | grep 'CLASSIC_IMPORT_OK cues=269 rooms=7'
 wait_seen 'VCT_SCREEN 0'
 sleep 3
 adb shell pidof "$PKG" | grep -Eq '[0-9]+'

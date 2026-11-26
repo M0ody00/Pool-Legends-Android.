@@ -5,7 +5,7 @@ BT="$SDK/build-tools/35.0.1"
 JAR="$SDK/platforms/android-35/android.jar"
 test -f "$JAR"; test -x "$BT/aapt2"; test -x "$BT/d8"
 mkdir -p build work/gen work/classes work/dex work/tests
-python3 tools/audio.py
+python3 tools/make_fixture.py
 javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=14 /tmp/vct-engine.log
@@ -26,7 +26,7 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/Velvet-Cue-Tour-1.0.0.apk
+APK=build/Classic-Local-Tour-1.0.0.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
@@ -35,6 +35,9 @@ grep -q "package: name='com.ahmednasr.velvetcuetour'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 unzip -tq "$APK"
+"$BT/aapt2" link -I "$JAR" --manifest work/fixture/AndroidManifest.xml -A work/fixture/assets -o work/fixture-unsigned.apk
+"$BT/zipalign" -f 4 work/fixture-unsigned.apk work/fixture-aligned.apk
+"$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --out build/test-fixture.apk work/fixture-aligned.apk
 python3 - "$APK" <<'PY'
 import zipfile,sys
 with zipfile.ZipFile(sys.argv[1]) as z:
@@ -43,4 +46,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  assert not any(s.startswith('lib/') or s.endswith('.so') for s in n)
  print("ARCHITECTURE_INDEPENDENT_APK")
 PY
-(cd build && sha256sum *.apk > SHA256SUMS.txt)
+(cd build && sha256sum Classic-Local-Tour-1.0.0.apk test-fixture.apk > SHA256SUMS.txt)
