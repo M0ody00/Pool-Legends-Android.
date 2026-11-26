@@ -2,7 +2,7 @@
 import pathlib,plistlib,re,struct,zlib,sys,hashlib,json,shutil
 from PIL import Image,__version__ as pillow_version
 ROOMS="moesPub rackAndRollBar slickWilliesPoolHall chateauBilliard manhattanSkyloft nineBallPalace royalSnookerClub".split()
-PARTS="backgroundBlur tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight".split()
+PARTS="backgroundBlur cloth tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight cushion01 cushion02 cushion03 cushion04 cushion05 cushion06 pocketOutline01 pocketOutline02 pocketOutline03 pocketOutline04 pocketOutline05 pocketOutline06 pocket".split()
 def nums(s):return [int(float(x)) for x in re.findall(r"-?\d+(?:\.\d+)?",s)]
 def atlas(data):
  assert data[:4]==b"CCZ!" and len(data)>=16

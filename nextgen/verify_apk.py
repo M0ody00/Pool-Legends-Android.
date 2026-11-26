@@ -15,9 +15,12 @@ def validate(p,abis=ABIS):
   assert all(k.startswith('assets/') and k in n and hashlib.sha256(z.read(k)).hexdigest()==v for k,v in m['entries'].items()),'legacy asset hash mismatch'
   assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m['entries'] if k.endswith('.mp3')),'MP3 compression breaks legacy playback'
   assert len([k for k in n if re.fullmatch(r'assets/elite/cues/\d+\.png',k)])==269,'cue sprites missing'
-  parts='backgroundBlur tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight'.split()
+  parts='backgroundBlur cloth tableHorizontal tableHorizontalBottom tableVertical tableVerticalRight tableCorner tableCornerTopRight tableCornerBottomLeft tableCornerBottomRight cushion01 cushion02 cushion03 cushion04 cushion05 cushion06 pocketOutline01 pocketOutline02 pocketOutline03 pocketOutline04 pocketOutline05 pocketOutline06 pocket'.split()
   room=json.loads(z.read('assets/classic/rooms/manifest.json'))
   assert set(room)=={str(i)+'/'+p+'.png' for i in range(7) for p in parts},'classic room frame inventory mismatch'
   assert all(hashlib.sha256(z.read('assets/classic/rooms/'+k)).hexdigest()==v for k,v in room.items()),'classic room frame hashes differ'
+  tables=json.loads(z.read('assets/classic/tables/manifest.json'))
+  assert set(tables)=={f'room{i}_{mode}.png' for i in range(7) for mode in (8,6,3)},'classic table inventory mismatch'
+  assert all(hashlib.sha256(z.read('assets/classic/tables/'+k)).hexdigest()==v for k,v in tables.items()),'classic table hashes differ'
  print('AXMOL_NATIVE_ABI_AND_LEGACY_ASSETS_VERIFIED')
 if __name__=='__main__':validate(pathlib.Path(sys.argv[1]))

@@ -44,9 +44,10 @@ with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
  (project/"Content"/"asset-manifest.json").write_bytes(z.read("asset-manifest.json"))
 import subprocess
 subprocess.run([sys.executable,str(root/"nextgen/extract_classic_rooms.py"),str(root),str(project/"Content")],check=True)
+subprocess.run([sys.executable,str(root/"nextgen/compose_classic_tables.py"),str(root),str(project/"Content")],check=True)
 from PIL import Image, __version__ as pillow_version
 import json
-cache_key=hashlib.sha256((root/"nextgen/prepare.py").read_bytes()+pillow_version.encode()+b"9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193").hexdigest()
+cache_key=hashlib.sha256(b"cue-original-alpha14-rotate270-v1"+pillow_version.encode()+b"9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193").hexdigest()
 cache=root/"work/generated/cue"/cache_key
 def cue_hashes():
  return {str(f.relative_to(cache)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(cache.rglob("*")) if f.is_file() and f.name!="manifest.json"}
@@ -61,9 +62,9 @@ if not cache_ok:
  dest=cache/"cues";dest.mkdir(parents=True,exist_ok=True)
  names=[];aspect=[]
  for i,p in enumerate(cues):
-  im=Image.open(p).convert("RGBA");box=im.getchannel("A").getbbox()
+  im=Image.open(p).convert("RGBA");box=im.getchannel("A").point(lambda a:255 if a>14 else 0).getbbox()
   if box:im=im.crop(box)
-  im=im.transpose(Image.Transpose.ROTATE_270);im.thumbnail((1500,350),Image.Resampling.LANCZOS)
+  im=im.transpose(Image.Transpose.ROTATE_270) # retain original full-resolution pixels
   im.save(dest/(str(i)+".png"),optimize=True)
   names.append(re.sub(r"([a-z0-9])([A-Z])",r"\1 \2",p.stem[4:]));aspect.append(im.height/im.width)
  (cache/"CueCatalog.h").write_text("#pragma once\nstatic constexpr const char* cueNames[]={"+",".join(json.dumps(n) for n in names)+"};\nstatic constexpr float cueAspect[]={"+",".join("%.7ff"%n for n in aspect)+"};\n")
