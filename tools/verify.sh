@@ -4,7 +4,7 @@ APK=build/Classic-Cue-Tour-World-3.0.0.apk
 PKG=com.ahmednasr.cuetour.world
 adb wait-for-device
 adb logcat -c
-cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
+cleanup(){ if [[ -n "${WORLD_PID:-}" ]]; then kill "$WORLD_PID" 2>/dev/null || true; adb reverse --remove tcp:18081 >/dev/null 2>&1 || true; fi; adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
 trap cleanup EXIT
 # Emulator-only setup: dismiss the immersive tutorial, not security controls.
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -26,8 +26,8 @@ adb shell pm path "$PKG" | grep -q '^package:'
 if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
-seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I); grep -qE "$1" <<< "$logs"; }
-latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
+seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I); grep -qE "$1" <<< "$logs"; }
+latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I ULTIMATE:I WORLD:I); printf "%s\n" "$logs" | sed -n "s/.* $1 //p" | tail -n 1; }
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 assert_alive(){ local crash; crash=$(adb logcat -b crash -d); if grep -F "$PKG" <<< "$crash"; then echo "Application crashed"; return 1; fi; adb shell pidof "$PKG" | grep -Eq "[0-9]+"; }
@@ -191,6 +191,73 @@ change_state 220 235 VCT_SCREEN 9 10
 adb exec-out screencap -p > /tmp/vct-world-tour.png
 change_state 80 45 VCT_SCREEN 10 9
 change_state 80 45 VCT_SCREEN 9 0
+# Real network integration: Android client connects over ADB reverse to a disposable server.
+# No production endpoint, user account, or external network is involved.
+mkdir -p work/ui-server
+javac -d work/ui-server app/src/main/java/com/ahmednasr/velvetcuetour/{Engine,MatchState}.java server/{WorldServer,WorldAccounts}.java
+WORLD_DATA="$(mktemp -d)" PORT=18081 java -cp work/ui-server com.ahmednasr.velvetcuetour.WorldServer >/tmp/vct-world-ui-server.log 2>&1 &
+WORLD_PID=$!
+adb reverse tcp:18081 tcp:18081
+for i in $(seq 1 40); do if grep -q WORLD_SERVER_READY /tmp/vct-world-ui-server.log; then break; fi; sleep .25; done
+grep -q WORLD_SERVER_READY /tmp/vct-world-ui-server.log
+native_tap(){
+ local kind="$1" wanted="$2" point
+ for k in $(seq 1 5); do
+  adb shell uiautomator dump /sdcard/vct-ui.xml >/dev/null 2>&1 || true
+  adb exec-out cat /sdcard/vct-ui.xml > /tmp/vct-ui.xml 2>/dev/null || true
+  point=$(python3 - "$kind" "$wanted" <<'PY'
+import sys,xml.etree.ElementTree as ET,re
+try:
+ for n in ET.parse('/tmp/vct-ui.xml').iter('node'):
+  if n.attrib.get(sys.argv[1],'').upper()==sys.argv[2].upper():
+   x,y,X,Y=map(int,re.findall(r'\d+',n.attrib['bounds']));print((x+X)//2,(y+Y)//2);break
+except Exception: pass
+PY
+)
+  if [[ -n "$point" ]]; then adb shell input tap $point; return 0; fi
+  sleep 1
+ done
+ echo "Native control not found: $wanted"; return 1
+}
+change_state 530 295 VCT_SCREEN 0 9
+change_state 1115 45 VCT_SCREEN 9 13
+tap 600 205
+native_tap class android.widget.EditText
+adb shell input text 'http://127.0.0.1:18081'
+adb shell input keyevent 4
+native_tap text SAVE
+wait_seen "ONLINE_CONFIGURED"
+tap 230 320
+wait_seen "ONLINE_ROOM [0-9A-F]{8} SEAT 0"
+ROOM=$(adb logcat -d -s WORLD:I | sed -n 's/.*ONLINE_ROOM \([0-9A-F]*\) SEAT 0.*/\1/p' | tail -n 1)
+test -n "$ROOM"
+python3 - "$ROOM" <<'PY'
+import urllib.request,urllib.parse,sys
+req=urllib.request.Request("http://127.0.0.1:18081/v1/match",data=urllib.parse.urlencode({"op":"join","room":sys.argv[1]}).encode(),headers={"Content-Type":"application/x-www-form-urlencoded"})
+with urllib.request.urlopen(req,timeout=10) as r: out=r.read().decode()
+assert 'ok=1' in out and 'seat=1' in out and 'ready=1' in out
+# Never print room credentials.
+print("SECOND_PLAYER_JOINED")
+PY
+wait_seen "ONLINE_CONNECTED 0"
+wait_current VCT_SCREEN 3
+adb exec-out screencap -p > /tmp/vct-online-match.png
+for i in $(seq 1 3); do
+ if seen "ONLINE_SHOT_REV"; then break; fi
+ require_game_focus
+ a=$(game_point 58 200); b=$(game_point 58 470)
+ adb shell input swipe $a $b 650
+ sleep 3
+done
+wait_seen "ONLINE_SHOT_REV"
+assert_alive
+echo WORLD_ANDROID_NETWORK_PASSED
+game_tap 55 40
+tap 640 413
+wait_current VCT_SCREEN 0
+kill "$WORLD_PID" 2>/dev/null || true
+WORLD_PID=""
+adb reverse --remove tcp:18081 >/dev/null 2>&1 || true
 adb logcat -b crash -d > /tmp/vct-crash.log
 if grep -F "$PKG" /tmp/vct-crash.log; then exit 1; fi
 adb push "$APK" /data/local/tmp/velvet.apk

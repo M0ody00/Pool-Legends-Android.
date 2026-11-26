@@ -24,3 +24,5 @@ World offline systems: seven city stages, quick fire, no-guide CPU, daily and lu
 Android online client: explicitly configured HTTPS server, friend rooms, quick pairing, reconnect using private seat token, server-validated shots and synchronized snapshots. Local loopback allowed only for development. Server protocol regression tests are included; no public server or account/leaderboard infrastructure deployed.
 
 Polish: vector buttons instead of blurry legacy buttons, adaptive aiming, interpolated render positions, an 85 ms cue stroke, visible number rotation and additional high-speed collision, cushion, follow/draw, and break-eight tests.
+
+World account UI includes register/recover, explicit secure recovery-key copy, per-server Elo/weekly leaderboards, and explicit cloud backup/restore of local progress. A real Android-to-loopback-server integration regression is included in the emulator matrix. A public production hosting deployment and load/security review are still required.
