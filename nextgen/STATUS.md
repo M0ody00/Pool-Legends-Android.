@@ -9,3 +9,6 @@ Native graphics/difficulty/room/guide/music preferences, local cue favorites and
 
 ## V5.2 visual/mode candidate (unverified)
 Distinct unnumbered snooker colors/red balls and yellow/red/white carom set, pocketless carom room variants, a live power meter, and accurate score display for snooker/carom. All are 2.5D rendered textures, not real-time 3D. Native rendering and runtime checks pending.
+
+## V5.3 integration candidate (unverified)
+Fixed observed Axmol clampf ambiguity; modern table-backed lobby and training academy, bounded last-shot frame playback at 0.5x/1x with gentle camera zoom, local five-level cue upgrades with non-purchasable credits and bounded player-skill adjustment to CPU difficulty. Existing legacy features stay available through compatibility screens. Replay is RAM-only, overhead 2.5D, capped at 900 samples; no MP4 export in native view. No real 3D/PBR in this candidate. Build and device verification pending.

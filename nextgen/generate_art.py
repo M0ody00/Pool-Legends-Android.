@@ -86,3 +86,20 @@ for i in range(25):
  save(unnumbered_ball(snooker.get(i,(178,20,28))),'snooker'+str(i))
 for i,c in {0:(240,237,223),1:(246,199,24),3:(178,20,28)}.items():
  save(unnumbered_ball(c),'caromball'+str(i))
+
+# Wide modern lobby hero: layered table silhouette, pool-room pendant and pool cue.
+for i in range(7):
+ room=Image.new('RGBA',(900,550),(0,0,0,0));d=ImageDraw.Draw(room)
+ d.ellipse((125,345,775,525),fill=(0,0,0,160));room=room.filter(ImageFilter.GaussianBlur(30));d=ImageDraw.Draw(room)
+ for x in (305,450,595):
+  d.line((x,0,x,68),fill=(97,106,117,230),width=3)
+  d.polygon([(x-35,70),(x+35,70),(x+54,103),(x-54,103)],fill=(38,47,56,255),outline=(185,148,85,255))
+  d.ellipse((x-46,95,x+46,111),fill=(249,215,152,240))
+ table=Image.open(out/('table'+str(i)+'.png')).convert('RGBA').resize((680,305),Image.Resampling.LANCZOS)
+ # perspective-like tapered lower rails through a generated composited hero (not actual 3D).
+ d.rounded_rectangle((162,338,738,391),radius=18,fill=(38,24,20,255),outline=(105,72,44,255),width=3)
+ for x in (205,670):d.rounded_rectangle((x,365,x+30,466),radius=9,fill=(55,35,26,255))
+ room.alpha_composite(table,(110,90))
+ for x,y,k in [(410,220,8),(445,247,1),(482,205,3),(295,270,0)]:
+  ball=Image.open(out/('ball'+str(k)+'.png')).resize((27,27),Image.Resampling.LANCZOS);room.alpha_composite(ball,(x,y))
+ save(room,'arena'+str(i))
