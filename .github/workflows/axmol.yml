@@ -44,6 +44,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Werror -I nextgen nextgen/test_runtime_tuning.cpp -o /tmp/test-runtime-tuning
           /tmp/test-runtime-tuning
           python3 nextgen/test_package_apk.py
+      - name: Verify immutable V4.2 reference
+        run: |
+          git fetch --no-tags origin elite-v42
+          test "$(git rev-parse FETCH_HEAD)" = b745449ba32ecd8a8898e1c8cfa3568a630c6232
+          git diff --exit-code FETCH_HEAD HEAD -- app tests server
       - name: Restore native compiler cache
         uses: actions/cache@v4
         with:
@@ -88,6 +93,11 @@ jobs:
           } >> "$GITHUB_ENV"
           mkdir -p "$HOME/.gradle"
           printf '\norg.gradle.caching=true\n' >> "$HOME/.gradle/gradle.properties"
+      - name: Block release until parity approved
+        if: env.AXMOL_BUILD_MODE == 'stable'
+        run: |
+          echo "Native parity and physical-device gates are open; stable release blocked."
+          exit 1
       - name: Verify release credentials
         if: env.AXMOL_BUILD_MODE == 'stable'
         env:
@@ -106,6 +116,7 @@ jobs:
       - name: Prepare tools
         run: |
           python3 -m pip install --break-system-packages pillow
+          python3 nextgen/test_classic_rooms.py
           python3 -m py_compile nextgen/*.py
           python3 nextgen/test_package_apk.py
           df -h

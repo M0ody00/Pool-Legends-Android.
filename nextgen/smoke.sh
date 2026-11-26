@@ -53,6 +53,8 @@ wait_event 'AXMOL_BUTTON BACK'
 sleep 1
 tap 165 490
 wait_event AXMOL_MATCH_RENDERED
+wait_event CLASSIC_ROOM_BACKGROUND_RENDERED
+wait_event 'CLASSIC_NATIVE_RAILS_RENDERED 8/8'
 adb exec-out screencap -p > /tmp/axmol-match.png
 swipe 965 290 965 550
 wait_event NATIVE_SHOT

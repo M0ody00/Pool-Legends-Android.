@@ -42,6 +42,8 @@ with zipfile.ZipFile(root/"work/app-assets/classic-assets.zip") as z:
    dest=project/"Content"/n[len("assets/"):];dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(z.read(n))
  # Copy the metadata stored at the archive root into APK assets.
  (project/"Content"/"asset-manifest.json").write_bytes(z.read("asset-manifest.json"))
+import subprocess
+subprocess.run([sys.executable,str(root/"nextgen/extract_classic_rooms.py"),str(root),str(project/"Content")],check=True)
 from PIL import Image, __version__ as pillow_version
 import json
 cache_key=hashlib.sha256((root/"nextgen/prepare.py").read_bytes()+pillow_version.encode()+b"9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193").hexdigest()
