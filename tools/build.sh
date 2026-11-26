@@ -6,9 +6,9 @@ JAR="$SDK/platforms/android-35/android.jar"
 test -f "$JAR"; test -x "$BT/aapt2"; test -x "$BT/d8"
 mkdir -p build work/gen work/classes work/dex work/tests
 python3 tools/pack_assets.py
-javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java tests/EngineTests.java
+javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
-grep -q ENGINE_TESTS_PASSED=240 /tmp/vct-engine.log
+grep -q ENGINE_TESTS_PASSED=1045 /tmp/vct-engine.log
 mkdir -p work/server
 javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
 java -cp work/server com.ahmednasr.velvetcuetour.WorldAccountTests | tee /tmp/vct-account-test.log

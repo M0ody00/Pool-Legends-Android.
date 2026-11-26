@@ -18,5 +18,8 @@ public final class EngineTests {
  Engine collision=new Engine();collision.reset(8);for(Engine.Ball q:collision.balls)if(q.id>1)q.live=false;collision.white().x=600;collision.white().y=376;collision.ball(1).x=630;collision.ball(1).y=376;collision.shoot(0,1,0,0);collision.advance(.04);check(collision.first==1&&collision.ball(1).vx>0,"high speed collision");
  Engine follow=new Engine(),draw=new Engine();for(Engine q:new Engine[]{follow,draw}){q.reset(8);for(Engine.Ball ball:q.balls)if(ball.id>1)ball.live=false;q.white().x=600;q.white().y=376;q.ball(1).x=650;q.ball(1).y=376;}follow.shoot(0,.45,0,-.9);draw.shoot(0,.45,0,.9);for(int k=0;k<90;k++){follow.advance(Engine.STEP);draw.advance(Engine.STEP);}check(follow.white().x>draw.white().x+10,"follow versus draw");
  e.reset(8);e.shoot(0,.6,0,0);e.first=1;e.rail=true;e.ball(8).live=false;e.sunk.add(8);e.finish();check(e.winner<0&&e.ball(8).live,"eight on break respotted");
+ e.reset(10);check(e.balls.size()==11&&e.low()==1,"ten rack");e.reset(3);check(e.balls.size()==3,"carom rack");e.caromContacts=7;e.finish();check(e.score[0]==1,"three cushion scoring");e.reset(8);Coach.Plan plan=Coach.plan(e);check(plan==null||Double.isFinite(plan.angle),"coach bounded");
+ e.reset(8);e.advancedStroke=true;e.elevation=.4;e.shoot(0,.7,0,0);e.advance(.05);check(e.white().z>0,"jump elevation");
+ for(int n=0;n<800;n++){e.reset(n%3==0?10:n%3==1?8:9);double a=(n%31)*.20;check(e.shoot(a,.02+(n%97)/100.0,(n%5-2)*.25,(n%7-3)*.2),"finite sweep "+n);for(int j=0;j<12;j++)e.advance(Engine.STEP);for(Engine.Ball ball:e.balls)if(!Double.isFinite(ball.x+ball.y+ball.vx+ball.vy))throw new AssertionError("invalid sweep");}
  System.out.println("ENGINE_TESTS_PASSED="+count);}
 }
