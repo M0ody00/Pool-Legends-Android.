@@ -1,17 +1,25 @@
 package com.ahmednasr.velvetcuetour;
-import android.app.*;import android.os.*;import android.content.*;import android.content.pm.*;import android.net.Uri;import android.view.*;import android.widget.*;import java.io.*;
-public final class MainActivity extends Activity{
- private TourView game;private ClassicAssets assets;private TextView status;private Button choose;private boolean busy,dead;private static final int PICK=501;
- @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);immersive();showImport("Select the original Pool Live Tour 1.5.9 APK, or use the installed original game. Your original app is not modified.");
-  File local=new File(getFilesDir(),"source.apk");if(local.isFile())load(local);else try{ApplicationInfo info=getPackageManager().getApplicationInfo("com.geewa.PLTMobile",0);File f=new File(info.publicSourceDir);if(f.canRead())load(f);}catch(PackageManager.NameNotFoundException ignored){}
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.*;
+import android.widget.*;
+import android.util.Log;
+import java.io.*;
+/** Standalone: reads the licensed asset archive packaged in this APK. No external app or file picker. */
+public final class MainActivity extends Activity {
+ private TourView game;private ClassicAssets assets;private TextView status;private boolean dead;
+ @Override public void onCreate(Bundle state){super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);immersive();
+ LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER);l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xff122830);
+ status=new TextView(this);status.setTextColor(0xfff4e9d7);status.setTextSize(23);status.setGravity(Gravity.CENTER);status.setText("CLASSIC CUE TOUR\nLoading bundled rooms and cues…");l.addView(status);setContentView(l);
+ new Thread(()->{File tmp=new File(getFilesDir(),"classic-bundled-v1.tmp");File dest=new File(getFilesDir(),"classic-bundled-v1.zip");try{
+  // Copy on each new launch to avoid relying on an outdated cached archive. No storage permissions.
+  try(InputStream in=getAssets().open("classic-assets.zip");FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[65536];int n;long total=0;while((n=in.read(b))!=-1){total+=n;if(total>100L*1024*1024)throw new IOException("Unexpected asset archive size");out.write(b,0,n);}out.getFD().sync();}
+  if(!tmp.renameTo(dest))throw new IOException("Cannot prepare bundled assets");
+  ClassicAssets a=new ClassicAssets(this,dest);
+  if(a.count()!=269){a.close();throw new IOException("Unexpected cue count");}
+  runOnUiThread(()->{if(dead){try{a.close();}catch(Exception ignored){}return;}assets=a;game=new TourView(this,a);setContentView(game);immersive();game.resumeAudio();Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");Log.i("CLASSIC","STANDALONE_READY");});
+ }catch(Exception ex){tmp.delete();Log.e("CLASSIC","Bundled assets failed",ex);runOnUiThread(()->{if(!dead)status.setText("Unable to load bundled assets: "+ex.getMessage());});}},"bundled-assets").start();
  }
- private void showImport(String msg){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setGravity(Gravity.CENTER);l.setPadding(32,20,32,20);l.setBackgroundColor(0xff122830);TextView title=new TextView(this);title.setText("CLASSIC LOCAL TOUR");title.setTextSize(28);title.setTextColor(0xffe6c17c);l.addView(title);status=new TextView(this);status.setText(msg);status.setTextColor(0xffeeeeee);status.setTextSize(16);status.setGravity(Gravity.CENTER);l.addView(status);choose=new Button(this);choose.setText("IMPORT ORIGINAL APK");choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);});l.addView(choose);setContentView(l);}
- private void load(File f){if(busy)return;busy=true;choose.setEnabled(false);status.setText("Reading original cue catalog and seven room atlases…");new Thread(()->{try{ClassicAssets a=new ClassicAssets(this,f);runOnUiThread(()->ready(a));}catch(Exception ex){runOnUiThread(()->error(ex));}}).start();}
- private void error(Exception e){if(dead)return;busy=false;choose.setEnabled(true);status.setText("Import failed: "+e.getMessage()+" — select the original 1.5.9 APK.");android.util.Log.e("CLASSIC","Import failure",e);}
- private void ready(ClassicAssets a){if(dead){try{a.close();}catch(Exception ignored){}return;}assets=a;busy=false;game=new TourView(this,a);setContentView(game);immersive();game.resumeAudio();android.util.Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");}
- @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req!=PICK||res!=RESULT_OK||data==null||data.getData()==null||busy)return;Uri uri=data.getData();busy=true;choose.setEnabled(false);status.setText("Importing local archive…");new Thread(()->{File tmp=new File(getFilesDir(),"source.tmp"),dest=new File(getFilesDir(),"source.apk");try{try(InputStream in=getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(tmp)){if(in==null)throw new IOException("Cannot open file");byte[] b=new byte[65536];int n;long total=0;while((n=in.read(b))!=-1){total+=n;if(total>160L*1024*1024)throw new IOException("File exceeds 160 MB");out.write(b,0,n);}out.getFD().sync();}
-    try(ClassicAssets check=new ClassicAssets(this,tmp)){}if(!tmp.renameTo(dest))throw new IOException("Cannot save source archive");ClassicAssets a=new ClassicAssets(this,dest);runOnUiThread(()->ready(a));
-   }catch(Exception e){tmp.delete();runOnUiThread(()->error(e));}}).start();}
  private void immersive(){getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
  @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);if(has)immersive();}
  @Override protected void onResume(){super.onResume();if(game!=null)game.resumeAudio();}

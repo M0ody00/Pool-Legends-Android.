@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK=build/Classic-Local-Tour-1.0.0.apk
-PKG=com.ahmednasr.classiclocal
+APK=build/Classic-Cue-Tour-Standalone-1.0.0.apk
+PKG=com.ahmednasr.classicstandalone
 adb wait-for-device
 adb logcat -c
 cleanup(){ adb logcat -d -t 3000 > /tmp/vct-device.log 2>&1 || true; adb shell dumpsys window > /tmp/vct-window.log 2>&1 || true; adb exec-out screencap -p > /tmp/vct-final.png || true; }
@@ -12,8 +12,7 @@ adb shell wm dismiss-keyguard || true
 adb install --no-streaming "$APK" | tee /tmp/vct-install.log
 grep -q '^Success' /tmp/vct-install.log
 adb shell pm path "$PKG" | grep -q '^package:'
-adb install --no-streaming build/test-fixture.apk | tee /tmp/vct-fixture-install.log
-grep -q "^Success" /tmp/vct-fixture-install.log
+if adb shell pm path com.geewa.PLTMobile | grep -q "^package:"; then echo "Original app unexpectedly installed"; exit 1; fi
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee /tmp/vct-launch.log
 grep -q 'Status: ok' /tmp/vct-launch.log
 seen(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); grep -qE "$1" <<< "$logs"; }
@@ -21,9 +20,11 @@ latest(){ local logs; logs=$(adb logcat -d -s VCT:I CLASSIC:I); printf "%s\n" "$
 current(){ [[ "$(latest "$1")" == "$2" ]]; }
 wait_current(){ for i in $(seq 1 30); do if current "$1" "$2"; then return 0; fi; sleep 1; done; echo "Expected current $1=$2, actual=$(latest "$1")"; return 1; }
 wait_seen(){ for i in $(seq 1 25); do if seen "$1"; then return 0; fi; sleep 1; done; echo "Missing expected event: $1"; return 1; }
+wait_seen STANDALONE_READY
 wait_seen VCT_READY
 adb logcat -d -s CLASSIC:I > /tmp/vct-import.log
 grep -q "CUE_DECODE_OK count=269" /tmp/vct-import.log
+grep -q "AUDIO_DECODE_OK music=7 sounds=17" /tmp/vct-import.log
 for room in moesPub rackAndRollBar slickWilliesPoolHall chateauBilliard manhattanSkyloft nineBallPalace royalSnookerClub; do grep -q "ROOM_DECODE_OK $room" /tmp/vct-import.log; done
 adb logcat -d -s CLASSIC:I | grep 'CLASSIC_IMPORT_OK cues=269 rooms=7'
 wait_seen 'VCT_SCREEN 0'
