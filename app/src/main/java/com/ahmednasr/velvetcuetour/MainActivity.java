@@ -8,7 +8,7 @@ import java.io.*;
 /** Standalone: reads the licensed asset archive packaged in this APK. No external app or file picker. */
 public final class MainActivity extends Activity {
  private TourView game;private ClassicAssets assets;private TextView status;private volatile boolean dead;
- @Override public void onCreate(Bundle state){super.onCreate(state);setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(android.os.Build.VERSION.SDK_INT>=28){WindowManager.LayoutParams a=getWindow().getAttributes();a.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;getWindow().setAttributes(a);}immersive();
+ @Override public void onCreate(Bundle state){super.onCreate(state);setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);immersive();
  LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER);l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xff122830);
  status=new TextView(this);status.setTextColor(0xfff4e9d7);status.setTextSize(23);status.setGravity(Gravity.CENTER);status.setText("CLASSIC CUE TOUR\nLoading bundled rooms and cues…");l.addView(status);setContentView(l);
  new Thread(()->{try{
