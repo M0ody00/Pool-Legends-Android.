@@ -17,8 +17,8 @@ public final class Engine {
  public double spinX,spinY,clock=0;
  public int impacts,pockets,railHits;
  public static final class Ball {
-  public final int id; public double x,y,vx,vy,rollX,rollY,side,rotation;public boolean live=true;
-  Ball(int n,double x,double y){id=n;this.x=x;this.y=y;}
+  public final int id; public double x,y,prevX,prevY,vx,vy,rollX,rollY,side,rotation;public boolean live=true;
+  Ball(int n,double x,double y){id=n;this.x=prevX=x;this.y=prevY=y;}
  }
  public Ball ball(int id){for(Ball b:balls)if(b.id==id)return b;return null;}
  public Ball white(){return ball(0);}
@@ -40,7 +40,7 @@ public final class Engine {
  power=clamp(power,0,1);double n=Math.hypot(sx,sy);if(n>1){sx/=n;sy/=n;}expected=mode==9?low():mode==6?(snookerPhase==0?10:snookerPhase==1?0:snookerNext):(groups[player]==0?0:remain(groups[player])==0?8:groups[player]);first=-1;sunk.clear();scratch=false;rail=false;spinX=sx;spinY=sy;Ball w=white();double speed=power*2050;w.vx=Math.cos(angle)*speed;w.vy=Math.sin(angle)*speed;w.rollX=w.vx*(-sy*1.8);w.rollY=w.vy*(-sy*1.8);w.side=sx*speed*.6;moving=true;ballInHand=false;turn++;clock=accumulator=lastImpact=lastRail=0;message="";return true;}
  static double clamp(double x,double a,double b){return Math.max(a,Math.min(b,x));}
  public void advance(double dt){if(!moving||!Double.isFinite(dt)||dt<=0)return;accumulator+=Math.min(dt,.12);while(accumulator+1e-10>=STEP&&moving){accumulator-=STEP;step(STEP);}if(!moving)accumulator=0;}
- public void step(double dt){if(!moving||dt<=0||!Double.isFinite(dt))return;dt=Math.min(dt,.05);double max=0;for(Ball b:balls)if(b.live)max=Math.max(max,Math.hypot(b.vx,b.vy));int n=Math.max(1,Math.min(24,(int)Math.ceil(max*dt/(RAD*.30))));for(int i=0;i<n;i++)substep(dt/n);clock+=dt;boolean stopped=true;for(Ball b:balls)if(b.live&&(Math.hypot(b.vx,b.vy)>2||Math.hypot(b.rollX,b.rollY)>4)){stopped=false;break;}if(stopped||clock>45){for(Ball b:balls)b.vx=b.vy=b.rollX=b.rollY=b.side=0;moving=false;finish();}}
+ public void step(double dt){if(!moving||dt<=0||!Double.isFinite(dt))return;dt=Math.min(dt,.05);for(Ball b:balls){b.prevX=b.x;b.prevY=b.y;}double max=0;for(Ball b:balls)if(b.live)max=Math.max(max,Math.hypot(b.vx,b.vy));int n=Math.max(1,Math.min(24,(int)Math.ceil(max*dt/(RAD*.30))));for(int i=0;i<n;i++)substep(dt/n);clock+=dt;boolean stopped=true;for(Ball b:balls)if(b.live&&(Math.hypot(b.vx,b.vy)>2||Math.hypot(b.rollX,b.rollY)>4)){stopped=false;break;}if(stopped||clock>45){for(Ball b:balls)b.vx=b.vy=b.rollX=b.rollY=b.side=0;moving=false;finish();}}
  void substep(double dt){
  for(Ball b:balls)if(b.live){b.x+=b.vx*dt;b.y+=b.vy*dt;b.rotation=(b.rotation+Math.hypot(b.vx,b.vy)*dt/RAD)%(2*Math.PI);boolean pot=false;for(int i=0;i<POCKETS.length;i++){double[] p=POCKETS[i];double mouth=(i==1||i==4?23:24)-Math.min(3,Math.hypot(b.vx,b.vy)/850);if(Math.hypot(b.x-p[0],b.y-p[1])<mouth){pot=true;break;}}if(pot){b.live=false;b.vx=b.vy=b.rollX=b.rollY=b.side=0;pockets++;if(b.id==0)scratch=true;else if(!sunk.contains(b.id))sunk.add(b.id);continue;}
  if(b.x<L+RAD){b.x=L+RAD;if(b.vx<0)bounce(b,1,0);}if(b.x>R-RAD){b.x=R-RAD;if(b.vx>0)bounce(b,-1,0);}if(b.y<T+RAD){b.y=T+RAD;if(b.vy<0)bounce(b,0,1);}if(b.y>B-RAD){b.y=B-RAD;if(b.vy>0)bounce(b,0,-1);}}
@@ -54,7 +54,7 @@ public final class Engine {
  public void timeout(){if(!moving&&winner<0){switchTurn();restoreWhite();message="Time out • ball in hand";}}
  public void finish(){
   boolean foul=scratch||!firstLegal()||(!rail&&sunk.isEmpty());
-  if(mode==8){if(sunk.contains(8)){winner=(!foul&&expected==8)?player:1-player;message="Match complete";return;}if(!foul&&groups[player]==0&&!breakShot){for(int n:sunk)if(group(n)!=0){groups[player]=group(n);groups[1-player]=3-group(n);break;}}boolean keep=false;for(int n:sunk)if(group(n)!=0&&(groups[player]==0||group(n)==groups[player]))keep=true;if(foul){switchTurn();restoreWhite();message="Foul • ball in hand";}else if(!keep){switchTurn();message="Next turn";}else message="Nice shot";}
+  if(mode==8){if(sunk.contains(8)){if(breakShot){respot(8);sunk.remove(Integer.valueOf(8));}else{winner=(!foul&&expected==8)?player:1-player;message="Match complete";return;}}if(!foul&&groups[player]==0&&!breakShot){for(int n:sunk)if(group(n)!=0){groups[player]=group(n);groups[1-player]=3-group(n);break;}}boolean keep=false;for(int n:sunk)if(group(n)!=0&&(groups[player]==0||group(n)==groups[player]))keep=true;if(foul){switchTurn();restoreWhite();message="Foul • ball in hand";}else if(!keep){switchTurn();message="Next turn";}else message="Nice shot";}
   else if(mode==9){if(sunk.contains(9)){if(!foul){winner=player;message="Nine ball wins";return;}respot(9);}if(foul){switchTurn();restoreWhite();message="Foul • ball in hand";}else if(sunk.isEmpty()){switchTurn();message="Next turn";}else message="Nice shot";}
   else{int points=0;for(int n:sunk){boolean ok=expected==10?n>=10:expected==0?n>=2&&n<=7:n==expected;if(!ok)foul=true;else points+=n>=10?1:n;}if(expected==0&&sunk.size()>1)foul=true;for(int n:sunk)if(n>=2&&n<=7&&(snookerPhase<2||foul))respot(n);if(foul){score[1-player]+=Math.max(4,first>=10?1:first);switchTurn();if(scratch)restoreWhite();snookerPhase=reds()>0?0:2;message="Foul";}else if(points>0){score[player]+=points;if(snookerPhase==0)snookerPhase=1;else if(snookerPhase==1)snookerPhase=reds()>0?0:2;else snookerNext++;message="Break +"+points;}else{switchTurn();snookerPhase=reds()>0?0:2;message="Next turn";}if(snookerNext>7){winner=score[0]>=score[1]?0:1;message="Frame complete";}}
   breakShot=false;

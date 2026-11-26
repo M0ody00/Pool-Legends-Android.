@@ -22,3 +22,5 @@ World preview: flat cloth, direct cue list, calibrated slide/roll physics, subst
 World offline systems: seven city stages, quick fire, no-guide CPU, daily and lucky shots, six training setups, custom ball arrangement, offline coins/cue upgrades, match history, achievements and replay speed. Virtual economy only; no purchases, no external service. Online service still needs implementation and deployment.
 
 Android online client: explicitly configured HTTPS server, friend rooms, quick pairing, reconnect using private seat token, server-validated shots and synchronized snapshots. Local loopback allowed only for development. Server protocol regression tests are included; no public server or account/leaderboard infrastructure deployed.
+
+Polish: vector buttons instead of blurry legacy buttons, adaptive aiming, interpolated render positions, an 85 ms cue stroke, visible number rotation and additional high-speed collision, cushion, follow/draw, and break-eight tests.
