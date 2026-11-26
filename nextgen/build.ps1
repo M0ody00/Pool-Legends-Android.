@@ -39,4 +39,6 @@ try {
   # Discover the universal release APK by its actual contents, then align/sign/verify it.
   python3 "$root/nextgen/package_apk.py" "$project" "$root/build/Pool-Legends-5.5.0-$mode.apk"
   if ($LASTEXITCODE -ne 0) { throw 'APK packaging/signing verification failed' }
+  python3 "$root/nextgen/local_build_state.py" $root $project write
+  if ($LASTEXITCODE -ne 0) { throw 'Local build state recording failed' }
 } finally { Pop-Location }
