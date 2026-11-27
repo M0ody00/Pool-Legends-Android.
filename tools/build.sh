@@ -5,7 +5,11 @@ BT="$SDK/build-tools/35.0.1"
 JAR="$SDK/platforms/android-35/android.jar"
 test -f "$JAR"; test -x "$BT/aapt2"; test -x "$BT/d8"
 mkdir -p build work/gen work/classes work/dex work/tests
-python3 tools/pack_assets.py
+if [[ -n "${CLASSIC_BASE_APK:-}" ]]; then
+ python3 tools/pack_classic_baseline.py "$CLASSIC_BASE_APK" work/app-assets/classic-assets.zip
+else
+ python3 tools/pack_assets.py
+fi
 javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=1057 /tmp/vct-engine.log
