@@ -37,7 +37,7 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/Classic-Cue-Tour-Elite-4.2.0.apk
+APK=build/Classic-Cue-Tour-Magic-Development.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
@@ -68,4 +68,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
 
-(cd build && sha256sum Classic-Cue-Tour-Elite-4.2.0.apk > SHA256SUMS.txt)
+(cd build && sha256sum Classic-Cue-Tour-Magic-Development.apk > SHA256SUMS.txt)
