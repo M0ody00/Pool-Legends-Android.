@@ -68,7 +68,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  assert all(hashlib.sha256(z.read(k)).hexdigest()==h for k,h in m["entries"].items())
  assert len([k for k in n if k.startswith("assets/") and not k.startswith("assets/magic/")])==1961
  magic=json.loads(z.read("assets/magic/catalog.json"))
- assert len(magic["items"])==5 and len([k for k in n if k.startswith("assets/magic/")])==6
+ assert magic["schema_version"]==2 and len(magic["items"])>=5
+ assert len([k for k in n if k.startswith("assets/magic/")])==len(magic["items"])+1
+ assert len({k["id"] for k in magic["items"]})==len(magic["items"])
+ assert all(k["unlocked"] and not k["seasonal"] for k in magic["items"])
  assert all(hashlib.sha256(z.read(k["path"])).hexdigest()==k["sha256"] for k in magic["items"])
  assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m["entries"] if k.endswith(".mp3"))
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
