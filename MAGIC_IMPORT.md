@@ -1,0 +1,9 @@
+# Permanent Magic Portal equipment integration
+Based on elite-v42; no engine migration. The Magic Portal is a separate, offline, manifest-driven collection. All bundled non-seasonal equipment is selectable immediately without coins, levels or unlocks. No new seasonal system or Elite Pass. Existing classic modes and equipment are retained.
+
+## Build
+Use Android SDK 35 / build-tools 35.0.1 and JDK 17. Set CLASSIC_BASE_APK to the exact V4.2.0 APK, MAGIC_SOURCE_APK to the supplied base.apk, RUNNER_TEMP to a writable directory, and run bash tools/build.sh. For same-package updates a stable owner signing key is required. No final APK or device verification is implied by this branch.
+
+Optional authorized ZIP extensions: set MAGIC_EXTENSION_PACKS to a path-separated list of local ZIPs containing catalog.json plus cues/id.png or tables/id.webp. Catalog rows require kind, id, name, path, width, height, sha256, rights_reference; cue official_stats (force, aim, spin, time each 0..10) requires stats_source; tables require pockets [left,top,right,bottom] measured in original image coordinates. Entries marked seasonal:true are excluded. All accepted rows become unlocked. Original image bytes are preserved. No third-party code execution or automated CDN access. Stats are mapped to the local simulation; time uses a 15–40 second local mapping, not necessarily the source game's exact timer. Unknown stats use classic basic balance, clearly labeled. Rights/provenance fields are declarations and do not prove licensing.
+
+Currently verified base APK subset: 2 cue images and 3 table images. Complete source-game catalog, original upgrade formulas, and permission to redistribute third-party resources remain unverified. Golden/Lucky Shot images are permanent cosmetic skins here, not events. No claim of complete migration or tested release. New authored world skins remain separate.
