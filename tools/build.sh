@@ -25,6 +25,8 @@ jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
 python3 tools/embed_assets.py work/unsigned.apk work/app-assets/classic-assets.zip
+: "${MAGIC_SOURCE_APK:?Set MAGIC_SOURCE_APK to the exact local base.apk before building this development branch}"
+python3 tools/pack_magic.py "$MAGIC_SOURCE_APK" work/unsigned.apk
 "$BT/zipalign" -f 4 work/unsigned.apk work/aligned.apk
 KS="$RUNNER_TEMP/velvet-test.jks"; STORE=android; ALIAS=velvettest; KEY=android
 if [[ -n "${OWNER_KEYSTORE_BASE64:-}" ]]; then
@@ -58,7 +60,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  m=json.loads(z.read("assets/asset-manifest.json"))
  assert m["count"]==1960 and m["source_sha256"]=="9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193"
  assert all(hashlib.sha256(z.read(k)).hexdigest()==h for k,h in m["entries"].items())
- assert len([k for k in n if k.startswith("assets/")])==1961
+ assert len([k for k in n if k.startswith("assets/") and not k.startswith("assets/magic/")])==1961
+ magic=json.loads(z.read("assets/magic/catalog.json"))
+ assert len(magic["items"])==5 and len([k for k in n if k.startswith("assets/magic/")])==6
+ assert all(hashlib.sha256(z.read(k["path"])).hexdigest()==k["sha256"] for k in magic["items"])
  assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m["entries"] if k.endswith(".mp3"))
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
