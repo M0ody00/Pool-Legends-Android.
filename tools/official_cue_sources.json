@@ -1,0 +1,278 @@
+{
+  "completeness": "16 verified public cue previews; not a complete production asset export",
+  "rights_reference": "Authorization declared by project user; not independently verified",
+  "items": [
+    {
+      "id": "mc-ankh",
+      "kind": "cue",
+      "name": "Ankh Cue",
+      "image_url": "https://assets.8ballpool.com/8_Ball_Pool_Relics_Of_Legend_Cue_Set_Ankh_Cue_Preview_f990b06438.png",
+      "official_stats": {
+        "force": 6,
+        "aim": 3,
+        "spin": 7,
+        "time": 7
+      },
+      "max_level": 13,
+      "stats_source": "https://8ballpool.com/news/relics-of-legend-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-caliburn",
+      "kind": "cue",
+      "name": "Caliburn Cue",
+      "image_url": "https://assets.8ballpool.com/8_Ball_Pool_Relics_Of_Legend_Cue_Set_Caliburn_Cue_Preview_7273fafce5.png",
+      "official_stats": {
+        "force": 7,
+        "aim": 4,
+        "spin": 6,
+        "time": 8
+      },
+      "max_level": 11,
+      "stats_source": "https://8ballpool.com/news/relics-of-legend-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-pandoras",
+      "kind": "cue",
+      "name": "Pandoras Cue",
+      "image_url": "https://assets.8ballpool.com/8_Ball_Pool_Relics_Of_Legend_Cue_Set_Pandoras_Cue_Preview_d9aada726d.png",
+      "official_stats": {
+        "force": 8,
+        "aim": 5,
+        "spin": 7,
+        "time": 9
+      },
+      "max_level": 9,
+      "stats_source": "https://8ballpool.com/news/relics-of-legend-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-gungnir",
+      "kind": "cue",
+      "name": "Gungnir Cue",
+      "image_url": "https://assets.8ballpool.com/8_Ball_Pool_Relics_Of_Legend_Cue_Set_Gungnir_Cue_Preview_b8c096d253.png",
+      "official_stats": {
+        "force": 10,
+        "aim": 7,
+        "spin": 8,
+        "time": 10
+      },
+      "max_level": 6,
+      "stats_source": "https://8ballpool.com/news/relics-of-legend-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-power-chord",
+      "kind": "cue",
+      "name": "Power Chord Cue",
+      "image_url": "https://assets.8ballpool.com/Power_Chord_Cue_3f98658f68.png",
+      "official_stats": {
+        "force": 7,
+        "aim": 6,
+        "spin": 5,
+        "time": 4
+      },
+      "max_level": 11,
+      "stats_source": "https://8ballpool.com/news/rack-n-roll-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-skull-screamer",
+      "kind": "cue",
+      "name": "Skull Screamer Cue",
+      "image_url": "https://assets.8ballpool.com/Skull_Screamer_Cue_8b7c4b80bf.png",
+      "official_stats": {
+        "force": 7,
+        "aim": 7,
+        "spin": 6,
+        "time": 6
+      },
+      "max_level": 8,
+      "stats_source": "https://8ballpool.com/news/rack-n-roll-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-spine-shredder",
+      "kind": "cue",
+      "name": "Spine Shredder Cue",
+      "image_url": "https://assets.8ballpool.com/Spine_Shredder_Cue_2e4ad4038c.png",
+      "official_stats": {
+        "force": 8,
+        "aim": 8,
+        "spin": 7,
+        "time": 7
+      },
+      "max_level": 7,
+      "stats_source": "https://8ballpool.com/news/rack-n-roll-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-metalhead",
+      "kind": "cue",
+      "name": "Metalhead Cue",
+      "image_url": "https://assets.8ballpool.com/Metalhead_Cue_67eb6275f6.png",
+      "official_stats": {
+        "force": 10,
+        "aim": 8,
+        "spin": 9,
+        "time": 8
+      },
+      "max_level": 6,
+      "stats_source": "https://8ballpool.com/news/rack-n-roll-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-cyberspace",
+      "kind": "cue",
+      "name": "Cyberspace Cue",
+      "image_url": "https://assets.8ballpool.com/8_BP_Cyberspace_Cue_Preview_a1e1c4193b.png",
+      "official_stats": {
+        "force": 4,
+        "aim": 6,
+        "spin": 5,
+        "time": 6
+      },
+      "max_level": 12,
+      "stats_source": "https://8ballpool.com/news/8-bit-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-bitstream",
+      "kind": "cue",
+      "name": "Bitstream Cue",
+      "image_url": "https://assets.8ballpool.com/8_BP_Bitstream_Cue_Preview_89413f0e79.png",
+      "official_stats": {
+        "force": 6,
+        "aim": 5,
+        "spin": 5,
+        "time": 4
+      },
+      "max_level": 12,
+      "stats_source": "https://8ballpool.com/news/8-bit-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-retro-gaming",
+      "kind": "cue",
+      "name": "Retro Gaming Cue",
+      "image_url": "https://assets.8ballpool.com/8_BP_8_Bit_Cue_Preview_719fa21272.png",
+      "official_stats": {
+        "force": 6,
+        "aim": 8,
+        "spin": 6,
+        "time": 5
+      },
+      "max_level": 10,
+      "stats_source": "https://8ballpool.com/news/8-bit-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-arcade-combo",
+      "kind": "cue",
+      "name": "Arcade Combo Cue",
+      "image_url": "https://assets.8ballpool.com/8_BP_Arcade_Combo_Cue_Preview_36d06ffabf.png",
+      "official_stats": {
+        "force": 8,
+        "aim": 9,
+        "spin": 7,
+        "time": 6
+      },
+      "max_level": 5,
+      "stats_source": "https://8ballpool.com/news/8-bit-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-sunken",
+      "kind": "cue",
+      "name": "Sunken Cue",
+      "image_url": "https://assets.8ballpool.com/01_Sunken_Cue_3a72d3e8b4.png",
+      "official_stats": {
+        "force": 6,
+        "aim": 6,
+        "spin": 5,
+        "time": 5
+      },
+      "max_level": 10,
+      "stats_source": "https://8ballpool.com/news/oceans-wrath-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-titans-tide",
+      "kind": "cue",
+      "name": "Titan's Tide Cue",
+      "image_url": "https://assets.8ballpool.com/02_Titans_Tide_Cue_0257c8ff30.png",
+      "official_stats": {
+        "force": 7,
+        "aim": 6,
+        "spin": 7,
+        "time": 6
+      },
+      "max_level": 9,
+      "stats_source": "https://8ballpool.com/news/oceans-wrath-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-sirens-call",
+      "kind": "cue",
+      "name": "Siren's Call Cue",
+      "image_url": "https://assets.8ballpool.com/03_Sirens_Call_Cue_f4a34e477f.png",
+      "official_stats": {
+        "force": 8,
+        "aim": 8,
+        "spin": 7,
+        "time": 7
+      },
+      "max_level": 6,
+      "stats_source": "https://8ballpool.com/news/oceans-wrath-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    },
+    {
+      "id": "mc-poseidons-pride",
+      "kind": "cue",
+      "name": "Poseidon's Pride Cue",
+      "image_url": "https://assets.8ballpool.com/04_Poseidons_Pride_Cue_392db675e7.png",
+      "official_stats": {
+        "force": 9,
+        "aim": 9,
+        "spin": 9,
+        "time": 8
+      },
+      "max_level": 4,
+      "stats_source": "https://8ballpool.com/news/oceans-wrath-cue-set",
+      "stats_stage": "base",
+      "seasonal": false,
+      "unlocked": true
+    }
+  ]
+}
