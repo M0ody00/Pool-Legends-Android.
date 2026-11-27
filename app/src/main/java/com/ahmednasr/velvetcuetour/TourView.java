@@ -209,14 +209,23 @@ public final class TourView extends View{
  boolean box(float x,float y,float a,float b,float w,float h){return x>=a&&x<=a+w&&y>=b&&y<=b+h;}
  void magicPortal(Canvas c){
  bg(c);header(c,"MAGIC PORTAL","Verified local designs • original statistics not available");
- btn(c,40,110,390,56,"MAGIC CUES",magicTab==0);btn(c,445,110,390,56,"MAGIC TABLES",magicTab==1);btn(c,850,110,390,56,"MAGIC WORLDS",magicTab==2);if(magicTab==2){worldSkins(c);return;}
+ btn(c,40,110,288,56,"MAGIC CUES",magicTab==0);btn(c,344,110,288,56,"MAGIC TABLES",magicTab==1);btn(c,648,110,288,56,"MAGIC WORLDS",magicTab==2);btn(c,952,110,288,56,"ELITE PASS",magicTab==3);if(magicTab==2){worldSkins(c);return;}if(magicTab==3){elitePass(c);return;}
  if(!magic.ready()){center(c,"Resource pack not bundled",640,320,32,CREAM,true);center(c,"Build with the verified local source APK.",640,365,21,GOLD,false);return;}
  if(magicTab==0){for(int i=0;i<MagicPortal.CUES.length;i++){float y=188+i*205;grad(c,40,y,1200,185,17,0xff493766,0xff19233b);left(c,MagicPortal.CUES[i],60,y+35,27,CREAM,true);fit(c,magic.cue(i,false),65,y+48,835,70);left(c,"Classic basic balance • source stats unknown",65,y+150,18,GOLD,false);btn(c,930,y+62,280,60,magicCue==i?"USING":"USE",magicCue!=i);}btn(c,40,630,350,48,"RESTORE CLASSIC CUE",false);}
  else {for(int i=0;i<MagicPortal.TABLES.length;i++){float x=40+i*405;grad(c,x,190,390,390,17,0xff493766,0xff19233b);fit(c,magic.table(i),x+10,210,370,245);center(c,MagicPortal.TABLES[i],x+195,490,26,CREAM,true);btn(c,x+25,512,340,52,magicTable==i?"USING":"USE",magicTable!=i);}btn(c,40,630,350,48,"RESTORE CLASSIC TABLE",false);center(c,"8 / 9 / 10 ball offline • geometry requires device QA",820,662,17,GOLD,false);}
  }
+ static final int[] PASS_XP={100,300,700,1200,2000,3500},PASS_COINS={100,200,350,500,750,1200};
+ void elitePass(Canvas c){
+ int claimed=prefs.getInt("elitePassClaimed",0);
+ for(int i=0;i<PASS_XP.length;i++){float x=40+(i%3)*405,y=184+(i/3)*208;boolean done=(claimed&(1<<i))!=0,ready=xp>=PASS_XP[i];grad(c,x,y,390,196,14,0xff29384b,0xff121d30);stroke(c,x,y,390,196,14,done?0xff638576:ready?GOLD:0xff526476,1.5f);left(c,"TIER "+(i+1),x+15,y+37,25,CREAM,true);left(c,PASS_XP[i]+" XP  •  "+PASS_COINS[i]+" COINS",x+15,y+76,20,GOLD,true);r(c,x+15,y+92,360,12,6,0xff3f4e5b);r(c,x+15,y+92,360*Math.max(0,Math.min(1,xp/(float)PASS_XP[i])),12,6,0xff6bcf98);btn(c,x+15,y+126,360,50,done?"CLAIMED":ready?"CLAIM":"KEEP PLAYING",ready&&!done);}
+ center(c,"FREE OFFLINE REWARDS • "+xp+" XP • "+coins+" COINS",640,660,22,GOLD,true);
+ }
+ void elitePassClick(float x,float y){
+ for(int i=0;i<PASS_XP.length;i++){float a=40+(i%3)*405,b=184+(i/3)*208;if(!box(x,y,a+15,b+126,360,50))continue;int claimed=prefs.getInt("elitePassClaimed",0);if(xp>=PASS_XP[i]&&(claimed&(1<<i))==0){coins=(int)Math.min(Integer.MAX_VALUE,(long)coins+PASS_COINS[i]);prefs.edit().putInt("coins",coins).putInt("elitePassClaimed",claimed|(1<<i)).apply();if(haptic)performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);Log.i("ULTIMATE","ELITE_PASS_CLAIM "+i);}break;}invalidate();
+ }
  void worldSkins(Canvas c){
  for(int i=0;i<MagicWorlds.NAMES.length;i++){float x=40+(i%3)*405,y=184+(i/3)*208;grad(c,x,y,390,196,14,0xff29384b,0xff121d30);stroke(c,x,y,390,196,14,MagicWorlds.ACCENT[i],magicWorld==i?3:1);
- int saved=c.save();c.clipRect(x+10,y+7,x+380,y+131);c.translate(x+10,y+7);c.scale(370f/1280f,124f/720f);MagicWorlds.table(c,worldPaint,i,0,true);c.restoreToCount(saved);
+ int saved=c.save();c.clipRect(x+10,y+7,x+380,y+131);c.translate(x+10,y+7);c.translate(0,-42);c.scale(370f/1280f,370f/1280f);MagicWorlds.table(c,worldPaint,i,0,true);c.restoreToCount(saved);
  left(c,MagicWorlds.NAMES[i],x+14,y+167,23,CREAM,true);btn(c,x+247,y+140,129,44,magicWorld==i?"USING":"USE",magicWorld!=i);
  }
  btn(c,40,622,350,52,"RESTORE CLASSIC",false);center(c,"Original themed skins • offline • unchanged physics",820,654,18,GOLD,false);
@@ -227,7 +236,7 @@ public final class TourView extends View{
  prefs.edit().putInt("magicWorld",magicWorld).putInt("magicTable",magicTable).apply();tableVenue=-1;invalidate();
  }
  void magicClick(float x,float y){
- if(box(x,y,40,110,390,56)){magicTab=0;invalidate();return;}if(box(x,y,445,110,390,56)){magicTab=1;invalidate();return;}if(box(x,y,850,110,390,56)){magicTab=2;invalidate();return;}if(magicTab==2){worldClick(x,y);return;}
+ if(box(x,y,40,110,288,56)){magicTab=0;invalidate();return;}if(box(x,y,344,110,288,56)){magicTab=1;invalidate();return;}if(box(x,y,648,110,288,56)){magicTab=2;invalidate();return;}if(box(x,y,952,110,288,56)){magicTab=3;invalidate();return;}if(magicTab==2){worldClick(x,y);return;}if(magicTab==3){elitePassClick(x,y);return;}
  if(!magic.ready())return;
  if(magicTab==0){if(box(x,y,40,630,350,48)){if(magicCue>=0){cue=magicPreviousCue;previewCue=cue;}magicCue=-1;}else for(int i=0;i<MagicPortal.CUES.length;i++){if(box(x,y,930,250+i*205,280,60)&&magic.cue(i,true)!=null){if(magicCue<0)magicPreviousCue=cue;magicCue=i;cue=0;previewCue=0;break;}}prefs.edit().putInt("magicCue",magicCue).putInt("magicPreviousCue",magicPreviousCue).apply();save();}
  else {if(box(x,y,40,630,350,48)){magicTable=-1;}else for(int i=0;i<MagicPortal.TABLES.length;i++)if(box(x,y,65+i*405,512,340,52)&&magic.table(i)!=null){magicTable=i;magicWorld=-1;break;}prefs.edit().putInt("magicTable",magicTable).putInt("magicWorld",magicWorld).apply();tableVenue=-1;}
