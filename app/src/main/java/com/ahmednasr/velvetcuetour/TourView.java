@@ -225,15 +225,6 @@ public final class TourView extends View{
  }
  btn(c,40,630,350,48,isCue?"RESTORE CLASSIC CUE":"RESTORE CLASSIC TABLE",false);btn(c,480,630,140,48,"< PREV",magicPage>0);center(c,(magicPage+1)+" / "+pages,695,661,20,GOLD,true);btn(c,770,630,140,48,"NEXT >",magicPage+1<pages);center(c,"ALL OPEN",1080,661,18,GOLD,true);
  }
- static final int[] PASS_XP={100,300,700,1200,2000,3500},PASS_COINS={100,200,350,500,750,1200};
- void elitePass(Canvas c){
- int claimed=prefs.getInt("elitePassClaimed",0);
- for(int i=0;i<PASS_XP.length;i++){float x=40+(i%3)*405,y=184+(i/3)*208;boolean done=(claimed&(1<<i))!=0,ready=xp>=PASS_XP[i];grad(c,x,y,390,196,14,0xff29384b,0xff121d30);stroke(c,x,y,390,196,14,done?0xff638576:ready?GOLD:0xff526476,1.5f);left(c,"TIER "+(i+1),x+15,y+37,25,CREAM,true);left(c,PASS_XP[i]+" XP  •  "+PASS_COINS[i]+" COINS",x+15,y+76,20,GOLD,true);r(c,x+15,y+92,360,12,6,0xff3f4e5b);r(c,x+15,y+92,360*Math.max(0,Math.min(1,xp/(float)PASS_XP[i])),12,6,0xff6bcf98);btn(c,x+15,y+126,360,50,done?"CLAIMED":ready?"CLAIM":"KEEP PLAYING",ready&&!done);}
- center(c,"FREE OFFLINE REWARDS • "+xp+" XP • "+coins+" COINS",640,660,22,GOLD,true);
- }
- void elitePassClick(float x,float y){
- for(int i=0;i<PASS_XP.length;i++){float a=40+(i%3)*405,b=184+(i/3)*208;if(!box(x,y,a+15,b+126,360,50))continue;int claimed=prefs.getInt("elitePassClaimed",0);if(xp>=PASS_XP[i]&&(claimed&(1<<i))==0){coins=(int)Math.min(Integer.MAX_VALUE,(long)coins+PASS_COINS[i]);prefs.edit().putInt("coins",coins).putInt("elitePassClaimed",claimed|(1<<i)).apply();if(haptic)performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);Log.i("ULTIMATE","ELITE_PASS_CLAIM "+i);}break;}invalidate();
- }
  void worldSkins(Canvas c){
  for(int i=0;i<MagicWorlds.NAMES.length;i++){float x=40+(i%3)*405,y=184+(i/3)*208;grad(c,x,y,390,196,14,0xff29384b,0xff121d30);stroke(c,x,y,390,196,14,MagicWorlds.ACCENT[i],magicWorld==i?3:1);
  int saved=c.save();c.clipRect(x+10,y+7,x+380,y+131);c.translate(x+10,y+7);c.translate(0,-42);c.scale(370f/1280f,370f/1280f);MagicWorlds.table(c,worldPaint,i,0,true);c.restoreToCount(saved);
