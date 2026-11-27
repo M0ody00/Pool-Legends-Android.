@@ -1,0 +1,27 @@
+name: Official cue pack validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [ultimate-world-v50-dev]
+    paths:
+      - 'tools/fetch_official_cues.py'
+      - 'tools/official_cue_sources.json'
+      - '.github/workflows/official-cue-pack.yml'
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve public official cue previews
+        run: python tools/fetch_official_cues.py build/official-cues.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-cue-extension
+          path: build/official-cues.zip
+          if-no-files-found: error
