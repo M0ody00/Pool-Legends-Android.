@@ -7,8 +7,8 @@ import java.io.InputStream;
 final class MagicPortal {
  static final String[] CUES={"Beginner Cue","Standard Cue"};
  static final String[] TABLES={"London","Golden Shot","Lucky Shot"};
- static final String[] CUE_FILES={"beginner.png","standard.png"};
- static final String[] TABLE_FILES={"london.png","golden.png","lucky.png"};
+ static final String[] CUE_FILES={"beginner.webp","standard.webp"};
+ static final String[] TABLE_FILES={"london.webp","golden.webp","lucky.webp"};
  final Context context;
  final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>(16*1024*1024){protected int sizeOf(String k,Bitmap b){return b.getAllocationByteCount();}};
  MagicPortal(Context c){context=c;}
