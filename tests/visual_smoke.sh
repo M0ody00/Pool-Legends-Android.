@@ -6,7 +6,10 @@ adb logcat -c
 adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity"
 wait_log() {
   for _ in $(seq 1 40); do
-    if adb logcat -d | grep -F "$1" >/dev/null; then return 0; fi
+    if [[ "$1" == 'SCREEN_RENDERED '* ]]; then
+      latest=$(adb logcat -d -s CLASSIC:I | grep -F 'SCREEN_RENDERED ' | tail -1 || true)
+      if [[ "$latest" == *"$1" ]]; then return 0; fi
+    elif adb logcat -d | grep -F "$1" >/dev/null; then return 0; fi
     sleep 1
   done
   adb logcat -d -t 250
@@ -49,7 +52,7 @@ tap menu 1060 449
 wait_log 'CUE_SELECTED '
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
-tap menu 507 390
+tap menu 890 390
 wait_log 'SCREEN_RENDERED 1'
 tap menu 640 620
 wait_log 'SCREEN_RENDERED 3'
@@ -60,4 +63,9 @@ wait_log 'AIM_SENSITIVITY 100'
 tap game 600 380
 wait_log 'DIRECT_AIM'
 adb shell pidof "$PKG"
+adb logcat -d -s AndroidRuntime:E > /tmp/visual-android-runtime.log
+if grep -F "Process: $PKG" /tmp/visual-android-runtime.log; then
+  cat /tmp/visual-android-runtime.log
+  exit 1
+fi
 echo VISUAL_SMOKE_PASSED
