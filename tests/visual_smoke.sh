@@ -1,18 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
+mkdir -p diagnostics
+adb wait-for-device
+adb shell input keyevent 82
+adb shell settings put global stay_on_while_plugged_in 7
+adb shell am force-stop "$PKG"
 adb install -r build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
 adb logcat -c
-adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity"
+adb logcat -v threadtime -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I > diagnostics/runtime.log &
+LOG_PID=$!
+cleanup() {
+  status=$?
+  trap - EXIT
+  kill "$LOG_PID" 2>/dev/null || true
+  wait "$LOG_PID" 2>/dev/null || true
+  if (( status != 0 )); then
+    adb logcat -b crash -d || true
+    cat diagnostics/runtime.log || true
+    adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee diagnostics/launch.log
+grep -F 'Status: ok' diagnostics/launch.log
+
 wait_log() {
-  for _ in $(seq 1 40); do
+  for _ in $(seq 1 60); do
+    if adb logcat -b crash -d | grep -F "Process: $PKG" >/dev/null; then
+      echo "Application crashed while waiting for $1" >&2
+      return 1
+    fi
     if [[ "$1" == 'SCREEN_RENDERED '* ]]; then
       latest=$(adb logcat -d -s CLASSIC:I | grep -F 'SCREEN_RENDERED ' | tail -1 || true)
       if [[ "$latest" == *"$1" ]]; then return 0; fi
     elif adb logcat -d | grep -F "$1" >/dev/null; then return 0; fi
     sleep 1
   done
-  adb logcat -d -t 250
+  adb logcat -d -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I
   echo "Missing runtime log: $1" >&2
   return 1
 }
@@ -37,6 +63,7 @@ PY
 )
   adb shell input tap $coords
 }
+wait_log 'STANDALONE_READY'
 wait_log 'SCREEN_RENDERED 0'
 tap menu 140 325
 wait_log 'SCREEN_RENDERED 6'
