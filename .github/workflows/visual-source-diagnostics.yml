@@ -1,7 +1,5 @@
 name: Visual source diagnostics
 on:
-  pull_request:
-    branches: [elite-v42]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,3 +52,4 @@ jobs:
           name: source-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: diagnostics/
           if-no-files-found: ignore
+          retention-days: 3
