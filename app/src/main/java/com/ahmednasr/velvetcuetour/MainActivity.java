@@ -17,10 +17,10 @@ public final class MainActivity extends Activity {
   runOnUiThread(()->{if(dead){try{a.close();}catch(Exception ignored){}return;}assets=a;game=new TourView(this,a);setContentView(game);immersive();game.resumeAudio();Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");Log.i("CLASSIC","STANDALONE_READY");});
  }catch(Exception ex){Log.e("CLASSIC","Bundled assets failed",ex);runOnUiThread(()->{if(!dead)status.setText("Unable to load bundled assets: "+ex.getMessage());});}},"bundled-assets").start();
  }
- private void immersive(){if(android.os.Build.VERSION.SDK_INT>=30){Insets30.hide(getWindow());}else legacyImmersive();}
- // Compatibility path for Android 6–10; modern devices use WindowInsetsController.
+ private void immersive(){if(android.os.Build.VERSION.SDK_INT>=33){if(!Insets33.hide(getWindow()))legacyImmersive();}else legacyImmersive();}
+ // Compatibility path for Android 6–12 and target SDK 30; preserve proven immersive behavior.
  @SuppressWarnings("deprecation") private void legacyImmersive(){getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);}
- private static final class Insets30{static void hide(Window w){w.setDecorFitsSystemWindows(false);WindowInsetsController c=w.getInsetsController();if(c!=null){c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);c.hide(WindowInsets.Type.systemBars());}}}
+ private static final class Insets33{static boolean hide(Window w){WindowInsetsController c=w.getInsetsController();if(c==null)return false;w.setDecorFitsSystemWindows(false);c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);c.hide(WindowInsets.Type.systemBars());return true;}}
  private static final class Back33{static Runnable register(MainActivity a){android.window.OnBackInvokedDispatcher d=a.getOnBackInvokedDispatcher();android.window.OnBackInvokedCallback cb=()->{if(a.game==null||!a.game.goBack())a.finish();};d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,cb);return ()->d.unregisterOnBackInvokedCallback(cb);}}
  @Override public void onWindowFocusChanged(boolean has){super.onWindowFocusChanged(has);if(has)immersive();}
  @Override protected void onResume(){super.onResume();if(game!=null)game.resumeAudio();}
