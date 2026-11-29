@@ -2,16 +2,15 @@ name: Ultimate Visual 5.0 verification
 on:
   push:
     branches: [ultimate-visual-v50]
-  pull_request:
-    branches: [elite-v42]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: visual-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: visual-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -22,10 +21,15 @@ jobs:
           java-version: '17'
       - name: Validate scripts before build
         run: |
-          bash -n tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh
+          for script in tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh; do bash -n "$script"; done
           python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tests/test_world_server.py
       - name: Install Android SDK tools
         run: bash tools/setup_android_sdk.sh
+      - name: Cache verified reference archive
+        uses: actions/cache@v5
+        with:
+          path: work/reference.apk
+          key: reference-apk-9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193
       - name: Build and run existing engine, server, signing and asset gates
         env:
           OWNER_KEYSTORE_BASE64: ${{ secrets.OWNER_KEYSTORE_BASE64 }}
@@ -47,7 +51,7 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
-          script: bash tests/visual_smoke.sh 2>&1 | tee diagnostics/smoke.log
+          script: bash -o pipefail -c 'bash tests/visual_smoke.sh 2>&1 | tee diagnostics/smoke.log'
       - name: Save diagnostic logs even on failure
         if: always()
         uses: actions/upload-artifact@v7
@@ -55,8 +59,10 @@ jobs:
           name: visual-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: diagnostics/
           if-no-files-found: ignore
+          retention-days: 3
       - uses: actions/upload-artifact@v7
         with:
           name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
           path: build/
           if-no-files-found: error
+          retention-days: 14
