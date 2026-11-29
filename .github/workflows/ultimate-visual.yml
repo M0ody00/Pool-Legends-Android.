@@ -1,0 +1,52 @@
+name: Ultimate Visual 5.0 verification
+on:
+  push:
+    branches: [ultimate-visual-v50]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.1"
+      - name: Build and run existing engine, server, signing and asset gates
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.OWNER_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.OWNER_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.OWNER_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.OWNER_KEY_PASSWORD }}
+        run: bash tools/build.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android launch smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
+            adb logcat -c
+            adb shell am start -W -n com.ahmednasr.cuetour.elite/com.ahmednasr.velvetcuetour.MainActivity
+            for i in $(seq 1 40); do
+              if adb logcat -d -s CLASSIC:I | grep -q "SCREEN_RENDERED 0"; then break; fi
+              sleep 1
+            done
+            adb logcat -d -s CLASSIC:I | grep "SCREEN_RENDERED 0"
+            adb shell pidof com.ahmednasr.cuetour.elite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
+          path: build/
+          if-no-files-found: error
