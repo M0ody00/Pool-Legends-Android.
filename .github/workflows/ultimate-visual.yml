@@ -26,6 +26,7 @@ jobs:
       - name: Install Android SDK tools
         run: bash tools/setup_android_sdk.sh
       - name: Cache verified reference archive
+        if: github.event.repository.private
         uses: actions/cache@v5
         with:
           path: work/reference.apk
@@ -60,7 +61,9 @@ jobs:
           path: diagnostics/
           if-no-files-found: ignore
           retention-days: 3
-      - uses: actions/upload-artifact@v7
+      - name: Upload private release artifact
+        if: github.event.repository.private
+        uses: actions/upload-artifact@v7
         with:
           name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
           path: build/
