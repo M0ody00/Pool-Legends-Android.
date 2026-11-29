@@ -63,6 +63,8 @@ PY
 )
   adb shell input tap $coords
 }
+wait_log 'POOL_SPLASH_START'
+wait_log 'POOL_SPLASH_COMPLETE'
 wait_log 'STANDALONE_READY'
 wait_log 'SCREEN_RENDERED 0'
 # Save actual emulator screenshots in the short-lived APK artifact for visual verification.
@@ -94,12 +96,25 @@ sleep 1
 adb exec-out screencap -p > build/club-selection-preview.png
 tap menu 640 688
 wait_log 'SCREEN_RENDERED 3'
-tap right 46 477
+tap right 46 561
 wait_log 'AIM_SENSITIVITY 0'
-tap right 46 255
+tap right 46 198
 wait_log 'AIM_SENSITIVITY 100'
 tap game 600 380
 wait_log 'DIRECT_AIM'
+# Verify dragging the sensitivity wheel moves the aiming angle, not merely the label.
+viewport=$(adb logcat -d -s VCT:I | grep 'VCT_VIEWPORT ' | tail -1)
+coords=$(python3 - "$viewport" <<'PY'
+import sys
+x,y,w,h=map(int,sys.argv[1].split('VCT_VIEWPORT ')[-1].split()[:4]);s=min(w/1280,h/720)
+a=round(x+w-46*s);b=y+(h-720*s)/2
+print(a,round(b+220*s),a,round(b+500*s))
+PY
+)
+adb shell input swipe $coords 550
+wait_log 'SLIDER_AIM_MOVED'
+sleep 1
+adb exec-out screencap -p > build/match-preview.png
 adb shell pidof "$PKG"
 adb logcat -d -s AndroidRuntime:E > /tmp/visual-android-runtime.log
 if grep -F "Process: $PKG" /tmp/visual-android-runtime.log; then
