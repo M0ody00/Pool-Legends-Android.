@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-if [[ ! -d "$SDK" || ! -w "$SDK" ]]; then SDK="$RUNNER_TEMP/android-sdk"; fi
+if [[ ! -d "$SDK" || ! -w "$SDK" ]]; then SDK="${RUNNER_TEMP:-$HOME/.local/share}/android-sdk"; fi
 mkdir -p "$SDK"
 SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 if [[ ! -x "$SDKMANAGER" ]]; then
@@ -26,5 +26,10 @@ set -o pipefail
 "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.1" "platform-tools" "emulator"
 test -x "$SDK/build-tools/35.0.1/aapt2"
 test -f "$SDK/platforms/android-35/android.jar"
-printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$GITHUB_ENV"
-printf '%s\n%s\n%s\n' "$(dirname "$SDKMANAGER")" "$SDK/platform-tools" "$SDK/emulator" >> "$GITHUB_PATH"
+if [[ -n "${GITHUB_ENV:-}" && -n "${GITHUB_PATH:-}" ]]; then
+  printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$GITHUB_ENV"
+  printf '%s\n%s\n%s\n' "$(dirname "$SDKMANAGER")" "$SDK/platform-tools" "$SDK/emulator" >> "$GITHUB_PATH"
+else
+  printf 'Android SDK installed at: %s\n' "$SDK"
+  printf 'For the build, export ANDROID_HOME=%q\n' "$SDK"
+fi
