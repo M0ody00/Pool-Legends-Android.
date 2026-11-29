@@ -65,15 +65,19 @@ PY
 }
 wait_log 'STANDALONE_READY'
 wait_log 'SCREEN_RENDERED 0'
-tap menu 1070 365
-wait_log 'VENUE_PREVIEW 1'
-tap menu 210 365
-wait_log 'VENUE_PREVIEW 0'
-tap menu 550 38
+# Save actual emulator screenshots in the short-lived APK artifact for visual verification.
+sleep 1
+adb exec-out screencap -p > build/lobby-preview.png
+for club in 1 2 3 4 5 6 0; do
+  tap menu 986 633
+  wait_log "VENUE_PREVIEW $club"
+done
+sleep 1
+tap menu 207 438
 wait_log 'SCREEN_RENDERED 6'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
-tap menu 395 38
+tap menu 207 243
 wait_log 'SCREEN_RENDERED 2'
 tap menu 400 248
 wait_log 'SCREEN_RENDERED 18'
@@ -82,11 +86,13 @@ wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
-tap menu 735 38
+tap menu 1234 687
 wait_log 'SCREEN_RENDERED 19'
 tap menu 1050 245
 wait_log 'SCREEN_RENDERED 1'
-tap menu 640 668
+sleep 1
+adb exec-out screencap -p > build/club-selection-preview.png
+tap menu 640 688
 wait_log 'SCREEN_RENDERED 3'
 tap right 46 477
 wait_log 'AIM_SENSITIVITY 0'
