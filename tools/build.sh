@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -z "${RUNNER_TEMP:-}" ]]; then
+  RUNNER_TEMP="$(mktemp -d)"
+  export RUNNER_TEMP
+fi
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 BT="$SDK/build-tools/35.0.1"
 JAR="$SDK/platforms/android-35/android.jar"
 test -f "$JAR"; test -x "$BT/aapt2"; test -x "$BT/d8"
 mkdir -p build work/gen work/classes work/dex work/tests
+if [[ -f work/reference.apk ]] && ! printf '%s\n' '9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193  work/reference.apk' | sha256sum -c -; then
+  echo 'Cached reference archive is invalid; refusing to use it.' >&2
+  exit 1
+fi
 python3 tools/pack_assets.py
 javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
