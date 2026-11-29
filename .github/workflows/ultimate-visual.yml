@@ -8,11 +8,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: visual-${{ github.event.pull_request.number || github.ref }}
+  group: visual-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -20,6 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Validate scripts before build
+        run: |
+          bash -n tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh
+          python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tests/test_world_server.py
       - name: Install Android SDK tools
         run: bash tools/setup_android_sdk.sh
       - name: Build and run existing engine, server, signing and asset gates
@@ -28,7 +32,10 @@ jobs:
           OWNER_STORE_PASSWORD: ${{ secrets.OWNER_STORE_PASSWORD }}
           OWNER_KEY_ALIAS: ${{ secrets.OWNER_KEY_ALIAS }}
           OWNER_KEY_PASSWORD: ${{ secrets.OWNER_KEY_PASSWORD }}
-        run: bash tools/build.sh
+        run: |
+          mkdir -p diagnostics
+          set -o pipefail
+          bash tools/build.sh 2>&1 | tee diagnostics/build.log
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,7 +47,14 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
-          script: bash tests/visual_smoke.sh
+          script: bash tests/visual_smoke.sh 2>&1 | tee diagnostics/smoke.log
+      - name: Save diagnostic logs even on failure
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: diagnostics/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
