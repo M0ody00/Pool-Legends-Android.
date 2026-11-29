@@ -20,7 +20,7 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
-javac -source 8 -target 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
+javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
 jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
@@ -35,7 +35,7 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/Classic-Cue-Tour-Elite-4.2.0.apk
+APK=build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
@@ -43,7 +43,7 @@ APK=build/Classic-Cue-Tour-Elite-4.2.0.apk
 grep -q "package: name='com.ahmednasr.cuetour.elite'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='420'" /tmp/vct-manifest.log
+grep -q "versionCode='500'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 grep -q "Verified using v1 scheme (JAR signing): true" /tmp/vct-signature.log
 grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/vct-signature.log
@@ -63,4 +63,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
 
-(cd build && sha256sum Classic-Cue-Tour-Elite-4.2.0.apk > SHA256SUMS.txt)
+(cd build && sha256sum Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk > SHA256SUMS.txt)
