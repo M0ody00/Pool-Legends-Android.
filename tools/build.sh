@@ -20,7 +20,7 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
-javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
+javac -encoding UTF-8 --release 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
 jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
