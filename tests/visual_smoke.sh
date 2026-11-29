@@ -65,27 +65,32 @@ PY
 }
 wait_log 'STANDALONE_READY'
 wait_log 'SCREEN_RENDERED 0'
-tap menu 140 325
+tap menu 1070 365
+wait_log 'VENUE_PREVIEW 1'
+tap menu 210 365
+wait_log 'VENUE_PREVIEW 0'
+tap menu 550 38
 wait_log 'SCREEN_RENDERED 6'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
-tap menu 890 54
-wait_log 'SCREEN_RENDERED 20'
-tap menu 1220 648
-wait_log 'GALLERY_SELECTION '
-tap menu 1080 574
-wait_log 'CUE_FX '
-tap menu 1060 449
+tap menu 395 38
+wait_log 'SCREEN_RENDERED 2'
+tap menu 400 248
+wait_log 'SCREEN_RENDERED 18'
+tap menu 1000 628
 wait_log 'CUE_SELECTED '
+wait_log 'SCREEN_RENDERED 2'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
-tap menu 890 390
+tap menu 735 38
+wait_log 'SCREEN_RENDERED 19'
+tap menu 1050 245
 wait_log 'SCREEN_RENDERED 1'
-tap menu 640 620
+tap menu 640 668
 wait_log 'SCREEN_RENDERED 3'
-tap right 46 620
+tap right 46 477
 wait_log 'AIM_SENSITIVITY 0'
-tap right 46 174
+tap right 46 255
 wait_log 'AIM_SENSITIVITY 100'
 tap game 600 380
 wait_log 'DIRECT_AIM'
