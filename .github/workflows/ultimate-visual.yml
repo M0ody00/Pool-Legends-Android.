@@ -35,16 +35,7 @@ jobs:
           api-level: 30
           arch: x86_64
           disable-animations: true
-          script: |
-            adb install -r build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
-            adb logcat -c
-            adb shell am start -W -n com.ahmednasr.cuetour.elite/com.ahmednasr.velvetcuetour.MainActivity
-            for i in $(seq 1 40); do
-              if adb logcat -d -s CLASSIC:I | grep -q "SCREEN_RENDERED 0"; then break; fi
-              sleep 1
-            done
-            adb logcat -d -s CLASSIC:I | grep "SCREEN_RENDERED 0"
-            adb shell pidof com.ahmednasr.cuetour.elite
+          script: bash tests/visual_smoke.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
