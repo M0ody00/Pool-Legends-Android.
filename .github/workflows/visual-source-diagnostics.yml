@@ -1,0 +1,56 @@
+name: Visual source diagnostics
+on:
+  pull_request:
+    branches: [elite-v42]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner
+        run: |
+          uname -a
+          java -version
+          python3 --version
+          echo RUNNER_READY
+  engine-and-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test engine and syntax
+        run: |
+          set -o pipefail
+          mkdir -p diagnostics work/tests
+          bash -n tools/build.sh
+          bash -n tools/setup_android_sdk.sh
+          bash -n tests/visual_smoke.sh
+          javac -encoding UTF-8 -Xlint:all -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java 2>&1 | tee diagnostics/engine-compile.log
+          java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee diagnostics/engine-tests.log
+          grep -q ENGINE_TESTS_PASSED=1057 diagnostics/engine-tests.log
+      - name: Set up SDK
+        run: bash tools/setup_android_sdk.sh
+      - name: Compile Android sources without external game assets
+        run: |
+          set -o pipefail
+          mkdir -p diagnostics work/gen work/classes
+          BT="$ANDROID_HOME/build-tools/35.0.1"
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
+          "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
+          mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
+          javac --release 8 -encoding UTF-8 -Xlint:all -classpath "$JAR" -d work/classes "${SRC[@]}" 2>&1 | tee diagnostics/android-compile.log
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: diagnostics/
+          if-no-files-found: ignore
