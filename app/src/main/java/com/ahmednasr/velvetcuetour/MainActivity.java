@@ -2,20 +2,18 @@ package com.ahmednasr.velvetcuetour;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.*;
-import android.widget.*;
 import android.util.Log;
 import java.io.*;
 /** Standalone: reads the licensed asset archive packaged in this APK. No external app or file picker. */
 public final class MainActivity extends Activity {
- private TourView game;private ClassicAssets assets;private TextView status;private volatile boolean dead;private Runnable unregisterBack;
+ private TourView game;private ClassicAssets assets;private PoolSplash splash;private volatile boolean dead;private Runnable unregisterBack;
  @Override public void onCreate(Bundle state){super.onCreate(state);setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);immersive();if(android.os.Build.VERSION.SDK_INT>=33)unregisterBack=Back33.register(this);
- LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER);l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xff122830);
- status=new TextView(this);status.setTextColor(0xfff4e9d7);status.setTextSize(23);status.setGravity(Gravity.CENTER);status.setText("CLASSIC CUE TOUR\nLoading bundled rooms and cues…");l.addView(status);setContentView(l);
+ splash=new PoolSplash(this);setContentView(splash);Log.i("VISUAL","POOL_SPLASH_START");
  new Thread(()->{try{
-  ClassicAssets a=new ClassicAssets(this,new File(getApplicationInfo().sourceDir));
+  ClassicAssets a=new ClassicAssets(this,new File(getApplicationInfo().sourceDir),progress->runOnUiThread(()->{if(!dead)splash.progress(progress);}));
   if(a.count()!=269){a.close();throw new IOException("Unexpected cue count");}
-  runOnUiThread(()->{if(dead){try{a.close();}catch(Exception ignored){}return;}assets=a;game=new TourView(this,a);setContentView(game);immersive();game.resumeAudio();Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");Log.i("CLASSIC","STANDALONE_READY");});
- }catch(Exception ex){Log.e("CLASSIC","Bundled assets failed",ex);runOnUiThread(()->{if(!dead)status.setText("Unable to load bundled assets: "+ex.getMessage());});}},"bundled-assets").start();
+  runOnUiThread(()->{if(dead){try{a.close();}catch(Exception ignored){}return;}assets=a;game=new TourView(this,a);splash.ready(()->{if(dead)return;setContentView(game);immersive();if(hasWindowFocus())game.resumeAudio();Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");Log.i("CLASSIC","STANDALONE_READY");});});
+ }catch(Exception ex){Log.e("CLASSIC","Bundled assets failed",ex);runOnUiThread(()->{if(!dead)splash.failed("Unable to load game resources");});}},"bundled-assets").start();
  }
  private void immersive(){if(android.os.Build.VERSION.SDK_INT>=33){if(!Insets33.hide(getWindow()))legacyImmersive();}else legacyImmersive();}
  // Compatibility path for Android 6–12 and target SDK 30; preserve proven immersive behavior.
