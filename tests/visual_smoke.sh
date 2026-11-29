@@ -22,7 +22,9 @@ x,y,w,h=map(int,sys.argv[1].split('VCT_VIEWPORT ')[-1].split()[:4])
 mode=sys.argv[2]
 a,b=map(float,sys.argv[3:5])
 scale=min(w/1280,h/720)
-if mode=='right':
+if mode=='game':
+    xx=x+a*scale
+elif mode=='right':
     xx=x+w-a*scale
 else:
     xx=x+a*w/1280
@@ -33,13 +35,29 @@ PY
   adb shell input tap $coords
 }
 wait_log 'SCREEN_RENDERED 0'
-tap menu 250 365
+tap menu 140 325
+wait_log 'SCREEN_RENDERED 6'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 0'
+tap menu 890 54
+wait_log 'SCREEN_RENDERED 20'
+tap menu 1220 648
+wait_log 'GALLERY_SELECTION '
+tap menu 1080 574
+wait_log 'CUE_FX '
+tap menu 1060 449
+wait_log 'CUE_SELECTED '
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 0'
+tap menu 507 390
 wait_log 'SCREEN_RENDERED 1'
 tap menu 640 620
 wait_log 'SCREEN_RENDERED 3'
-tap right 28 580
+tap right 46 620
 wait_log 'AIM_SENSITIVITY 0'
-tap right 28 170
+tap right 46 174
 wait_log 'AIM_SENSITIVITY 100'
+tap game 600 380
+wait_log 'DIRECT_AIM'
 adb shell pidof "$PKG"
 echo VISUAL_SMOKE_PASSED
