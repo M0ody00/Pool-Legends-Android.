@@ -37,9 +37,9 @@ tap menu 250 365
 wait_log 'SCREEN_RENDERED 1'
 tap menu 640 620
 wait_log 'SCREEN_RENDERED 3'
-tap right 18 580
+tap right 28 580
 wait_log 'AIM_SENSITIVITY 0'
-tap right 18 170
+tap right 28 170
 wait_log 'AIM_SENSITIVITY 100'
 adb shell pidof "$PKG"
 echo VISUAL_SMOKE_PASSED
