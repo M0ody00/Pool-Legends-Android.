@@ -63,11 +63,11 @@ jobs:
           path: diagnostics/
           if-no-files-found: ignore
           retention-days: 3
-      - name: Upload private release artifact
-        if: github.event.repository.private
+      - name: Upload release artifact for explicitly approved one-day test
+        if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
         uses: actions/upload-artifact@v7
         with:
           name: Classic-Cue-Tour-Ultimate-Visual-5.0.0
           path: build/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
