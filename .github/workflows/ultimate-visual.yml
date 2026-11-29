@@ -2,9 +2,14 @@ name: Ultimate Visual 5.0 verification
 on:
   push:
     branches: [ultimate-visual-v50]
+  pull_request:
+    branches: [elite-v42]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: visual-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
