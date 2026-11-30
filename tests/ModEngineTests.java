@@ -7,7 +7,7 @@ public final class ModEngineTests {
  e.mod=ModRules.of(6);e.shoot(0,.5,0,0);check(Math.abs(e.white().vx-1025*1.65)<1e-6,"break speed");checks++;
  e.reset(8);e.mod=ModRules.of(4);e.shoot(0,.5,.5,0);check(Math.abs(e.white().side-615)<1e-6,"spin");checks++;
  e.reset(8);e.mod=ModRules.of(0);Engine.Ball b=e.ball(1);b.x=640;b.y=190;b.vy=0;e.substep(Engine.STEP);check(!b.live,"wide mouth");checks++;
- e.reset(8);e.mod=ModRules.of(3);b=e.ball(1);b.x=640;b.y=220;b.vy=-20;e.substep(Engine.STEP);check(b.vy<-20,"magnet");checks++;
+ e.reset(8);e.mod=ModRules.of(3);b=e.ball(1);b.x=640;b.y=220;b.vy=b.rollY=-20;e.substep(Engine.STEP);check(b.vy<-20,"magnet");checks++;
  e.reset(8);e.mod=ModRules.of(5);e.scratch=true;e.white().live=false;e.first=1;e.expected=0;e.rail=true;e.sunk.add(1);e.ball(1).live=false;e.finish();check(e.mercyUsed[0]&&e.white().live&&e.player==0,"mercy");checks++;
  e.reset(8);e.mod=ModRules.of(16);e.modTarget=1;e.modPots=1;e.finish();check(e.winner==0,"target");checks++;
  e.reset(8);e.mod=ModRules.of(14);e.turn=2;e.modPots=2;e.finish();check(e.winner==1,"two-shot limit");checks++;
