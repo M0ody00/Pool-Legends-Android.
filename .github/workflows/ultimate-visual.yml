@@ -3,6 +3,11 @@ on:
   push:
     branches: [ultimate-visual-v50]
   workflow_dispatch:
+    inputs:
+      production:
+        description: 'Require the permanent owner signing key'
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -37,6 +42,8 @@ jobs:
           OWNER_STORE_PASSWORD: ${{ secrets.OWNER_STORE_PASSWORD }}
           OWNER_KEY_ALIAS: ${{ secrets.OWNER_KEY_ALIAS }}
           OWNER_KEY_PASSWORD: ${{ secrets.OWNER_KEY_PASSWORD }}
+          OWNER_CERT_SHA256: ${{ secrets.OWNER_CERT_SHA256 }}
+          REQUIRE_OWNER_SIGNING: ${{ (inputs.production || contains(github.event.head_commit.message, '[production]')) && '1' || '0' }}
         run: |
           mkdir -p diagnostics
           set -o pipefail
