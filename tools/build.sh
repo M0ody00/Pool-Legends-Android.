@@ -14,9 +14,11 @@ if [[ -f work/reference.apk ]] && ! printf '%s\n' '9deef520defe2acb360fe33f89aab
   exit 1
 fi
 python3 tools/pack_assets.py
-javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java
+javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java app/src/main/java/com/ahmednasr/velvetcuetour/PrecisionAim.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=1057 /tmp/vct-engine.log
+java -cp work/tests com.ahmednasr.velvetcuetour.PrecisionAim | tee /tmp/vct-aim.log
+grep -q PRECISION_AIM_TESTS_PASSED=204 /tmp/vct-aim.log
 mkdir -p work/server
 javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
 java -cp work/server com.ahmednasr.velvetcuetour.WorldAccountTests | tee /tmp/vct-account-test.log
@@ -28,7 +30,7 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
-javac -encoding UTF-8 --release 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
+javac -Xlint:all -encoding UTF-8 --release 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
 jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
@@ -43,7 +45,7 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
+APK=build/POOL-IMPERIAL-5.1.0.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
@@ -51,7 +53,8 @@ APK=build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
 grep -q "package: name='com.ahmednasr.cuetour.elite'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='500'" /tmp/vct-manifest.log
+grep -q "versionCode='510'" /tmp/vct-manifest.log
+grep -q "application-label:\x27POOL IMPERIAL\x27" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 grep -q "Verified using v1 scheme (JAR signing): true" /tmp/vct-signature.log
 grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/vct-signature.log
@@ -71,4 +74,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
 
-(cd build && sha256sum Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk > SHA256SUMS.txt)
+(cd build && sha256sum POOL-IMPERIAL-5.1.0.apk > SHA256SUMS.txt)
