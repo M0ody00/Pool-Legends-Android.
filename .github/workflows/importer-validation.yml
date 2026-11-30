@@ -1,0 +1,24 @@
+name: Imperial asset importer validation
+on:
+  push:
+    branches: [imperial-asset-importer]
+    paths:
+      - 'tools/imperial_import.py'
+      - 'tests/test_imperial_import.py'
+      - '.github/workflows/importer-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  importer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Pillow
+        run: python3 -m pip install Pillow==12.0.0
+      - name: Validate synthetic fixtures
+        run: |
+          python3 -m py_compile tools/imperial_import.py tests/test_imperial_import.py
+          bash -n tools/build.sh
+          python3 tests/test_imperial_import.py
