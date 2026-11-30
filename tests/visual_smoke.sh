@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.3.0.apk
+APK=build/POOL-IMPERIAL-5.4.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.worlds
-  APK=build/POOL-IMPERIAL-5.3.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.royal
+  APK=build/POOL-IMPERIAL-5.4.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 adb wait-for-device
@@ -89,6 +89,7 @@ tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
 tap menu 207 243
 wait_log 'SCREEN_RENDERED 2'
+adb exec-out screencap -p > build/cue-shop-preview.png
 tap menu 400 248
 wait_log 'SCREEN_RENDERED 18'
 tap menu 1000 628
@@ -109,6 +110,7 @@ wait_log 'SCREEN_RENDERED 29'
 adb exec-out screencap -p > build/mod-rules-preview.png
 tap menu 140 640
 wait_log 'SCREEN_RENDERED 33'
+adb exec-out screencap -p > build/mod-club-preview.png
 tap menu 640 688
 wait_log 'SCREEN_RENDERED 29'
 tap menu 80 45
