@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.4.1.apk
+APK=build/POOL-IMPERIAL-5.5.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.compat
-  APK=build/POOL-IMPERIAL-5.4.1-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.equipment
+  APK=build/POOL-IMPERIAL-5.5.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 adb wait-for-device
@@ -74,7 +74,7 @@ adb exec-out screencap -p > build/splash-preview.png
 wait_log 'POOL_SPLASH_COMPLETE'
 wait_log 'STANDALONE_READY'
 wait_log 'COMPAT_FIRST_FRAME renderer=hardware'
-wait_log 'CUE_BOUNDS_VERIFIED 269'
+wait_log 'CUE_BOUNDS_VERIFIED 293'
 wait_log 'SCREEN_RENDERED 0'
 # Save actual emulator screenshots in the short-lived APK artifact for visual verification.
 sleep 1
@@ -95,6 +95,15 @@ tap menu 400 248
 wait_log 'SCREEN_RENDERED 18'
 tap menu 1000 628
 wait_log 'CUE_SELECTED '
+wait_log 'SCREEN_RENDERED 2'
+# Verify original permanent cue filter, inspect and equip first new cue.
+tap menu 1130 115
+sleep 1
+adb exec-out screencap -p > build/imperial-cues-preview.png
+tap menu 400 248
+wait_log 'SCREEN_RENDERED 18'
+tap menu 1000 628
+wait_log 'CUE_SELECTED 269'
 wait_log 'SCREEN_RENDERED 2'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
@@ -159,6 +168,14 @@ tap menu 640 675
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 9'
 tap menu 225 555
+wait_log 'SCREEN_RENDERED 17'
+tap menu 175 220
+wait_log 'SCREEN_RENDERED 34'
+adb exec-out screencap -p > build/permanent-tables-preview.png
+tap menu 640 650
+tap menu 630 205
+wait_log 'PERMANENT_TABLE 7'
+tap menu 80 45
 wait_log 'SCREEN_RENDERED 17'
 tap menu 1100 45
 wait_log 'SCREEN_RENDERED 25'
