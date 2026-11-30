@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.4.1.apk
-if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then PKG=com.ahmednasr.poolimperial.compat; APK=build/POOL-IMPERIAL-5.4.1-INDEPENDENT.apk; fi
+APK=build/POOL-IMPERIAL-5.5.0.apk
+if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then PKG=com.ahmednasr.poolimperial.equipment; APK=build/POOL-IMPERIAL-5.5.0-INDEPENDENT.apk; fi
 adb wait-for-device
 api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb shell wm size 1080x2400
@@ -26,6 +26,7 @@ launch() {
  adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" "$@" 
  wait_for 'COMPAT_FIRST_FRAME renderer='
  wait_for 'SCREEN_RENDERED 0'
+ wait_for 'CUE_BOUNDS_VERIFIED 293'
  adb shell pidof "$PKG"
 }
 launch
