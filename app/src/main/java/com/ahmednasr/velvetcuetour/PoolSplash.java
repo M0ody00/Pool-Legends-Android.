@@ -3,33 +3,46 @@ import android.content.Context;
 import android.graphics.*;
 import android.os.SystemClock;
 import android.view.View;
-/** Original vector mascot, actual loading progress, no fixed startup wait. */
+/** Hand-to-hand juggling mascot; real loading gated by a ten-second intro. */
 final class PoolSplash extends View {
  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Path path=new Path(),letterPath=new Path();
  private final long start=SystemClock.uptimeMillis();
- private float shown=0,target=.04f;
- private Runnable completion;
- private String error;
- private final int[] colors={0xffffb817,0xff19b77c,0xff159de0,0xffa14acc,0xffff7934};
- PoolSplash(Context c){super(c);setContentDescription("POOL");}
+ private final Typeface heavy=Typeface.create("sans-serif-black",Typeface.BOLD),serif=Typeface.create("serif",Typeface.BOLD);
+ private final Shader background=new LinearGradient(0,0,0,720,0xff252329,0xff07080b,Shader.TileMode.CLAMP);
+ private final Shader gold=new LinearGradient(0,523,0,604,new int[]{0xfffff3b3,0xffe1b449,0xff8e5c15},null,Shader.TileMode.CLAMP);
+ private final int[] colors={0xffffb817,0xff19b77c,0xff159de0};
+ private final Bitmap[] sprites=new Bitmap[4];
+ private float target=.04f,shown=0;
+ private Runnable completion;private String error;
+ PoolSplash(Context c){super(c);setContentDescription("POOL IMPERIAL — Ahmed Nasr");for(int i=0;i<4;i++){int col=i==3?0xff111217:colors[i];Bitmap b=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888);Canvas cv=new Canvas(b);fill(col);p.setShader(new RadialGradient(51,41,120,new int[]{0xffdce1e5,col,0xff07070a},new float[]{0,.29f,1},Shader.TileMode.CLAMP));cv.drawCircle(80,80,76,p);p.setShader(null);fill(0x80ffffff);cv.drawOval(35,26,67,41,p);sprites[i]=b;}}
  void progress(float n){target=Math.max(target,Math.min(.96f,n));invalidate();}
  void ready(Runnable r){target=1;completion=r;invalidate();}
  void failed(String message){error=message;invalidate();}
  private void fill(int color){p.setShader(null);p.setColor(color);p.setStyle(Paint.Style.FILL);}
- private void ball(Canvas c,float x,float y,float rad,int color){fill(0x77000000);c.drawOval(x-rad,y+rad*.55f,x+rad,y+rad*1.25f,p);fill(color);p.setShader(new RadialGradient(x-rad*.34f,y-rad*.44f,rad*1.6f,new int[]{0xffffffff,color,0xff13131b},new float[]{0,.33f,1},Shader.TileMode.CLAMP));c.drawCircle(x,y,rad,p);p.setShader(null);fill(0x90ffffff);c.drawOval(x-rad*.54f,y-rad*.66f,x-rad*.08f,y-rad*.40f,p);}
- @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),s=Math.min(w/1280,h/720);c.drawColor(0xff111217);c.save();c.translate((w-1280*s)/2,(h-720*s)/2);c.scale(s,s);
- fill(0xff242633);p.setShader(new LinearGradient(0,0,0,720,0xff292b38,0xff050608,Shader.TileMode.CLAMP));c.drawRect(0,0,1280,720,p);p.setShader(null);
- float t=(SystemClock.uptimeMillis()-start)/1000f;
- for(int i=0;i<5;i++){float phase=(t*.85f+i*.2f)%1;float x=640+(float)Math.cos(phase*Math.PI*2)*118;float y=326-(float)Math.sin(phase*Math.PI)*184;ball(c,x,y,15,colors[i]);}
- float bob=(float)Math.sin(t*5)*3;
- c.save();c.translate(0,bob);fill(0xff0a0a0d);p.setStrokeWidth(15);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(600,333,570,354,p);c.drawLine(680,333,710,354,p);c.drawLine(621,372,610,407,p);c.drawLine(659,372,670,407,p);
- ball(c,640,303,61,0xff101116);fill(0xfff4f4ef);c.drawCircle(633,275,27,p);fill(0xff17181d);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(43);c.drawText("8",633,291,p);
- fill(0xfff1f0ed);c.drawOval(548,341,581,365,p);c.drawOval(699,341,732,365,p);c.drawOval(587,401,627,421,p);c.drawOval(653,401,693,421,p);c.restore();
- shown=Math.min(target,shown+Math.max(.005f,(target-shown)*.26f));if(target-shown<.009f)shown=target;
- p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));p.setTextSize(110);p.setTextAlign(Paint.Align.CENTER);fill(0xffffffff);c.drawText("POOL",640,520,p);
- float tw=p.measureText("POOL");c.save();c.clipRect(640-tw/2-3,410,640-tw/2+(tw+6)*shown,530);fill(0xffd92e37);c.drawText("POOL",640,520,p);c.restore();
- if(error!=null){fill(0xfff1baba);p.setTextSize(20);c.drawText(error,640,580,p);}
- c.restore();
+ private final RectF rect=new RectF();
+ private void ball(Canvas c,float x,float y,float r,int id){fill(Color.WHITE);p.setFilterBitmap(true);rect.set(x-r,y-r,x+r,y+r);c.drawBitmap(sprites[id],null,rect,p);}
+ private void arm(Canvas c,float sx,float sy,float hx,float hy,boolean left){fill(0xffb89b59);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(16);p.setStrokeCap(Paint.Cap.ROUND);path.rewind();path.moveTo(sx,sy);path.quadTo(left?sx-47:sx+47,sy+54,hx,hy);c.drawPath(path,p);p.setColor(0xff151519);p.setStrokeWidth(12);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);}
+ private void glove(Canvas c,float x,float y,boolean left,float spread){c.save();c.translate(x,y);if(!left)c.scale(-1,1);c.rotate(-12+spread*16);fill(0xffaaa9a3);c.drawRoundRect(-21,-1,-4,18,4,4,p);fill(0xfffaf9f3);path.rewind();path.moveTo(-16,8);path.cubicTo(-32,-1,-34,-20,-25,-21);path.cubicTo(-20,-22,-19,-9,-14,-7);path.lineTo(-16,-27);path.cubicTo(-15,-36,-5,-34,-4,-26);path.lineTo(0,-13);path.lineTo(2,-29);path.cubicTo(3,-37,12,-34,13,-26);path.lineTo(12,-11);path.lineTo(19,-23);path.cubicTo(25,-28,31,-21,26,-12);path.lineTo(18,7);path.cubicTo(13,19,-5,21,-16,8);path.close();c.drawPath(path,p);fill(0xffb9b7b1);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);c.drawPath(path,p);c.drawLine(-8,-2,2,4,p);c.drawLine(2,-3,8,2,p);p.setStyle(Paint.Style.FILL);c.restore();}
+ private float phase(float time){return time-(float)Math.floor(time);}
+ @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),s=Math.min(w/1280,h/720);c.drawColor(0xff090a0d);c.save();c.translate((w-1280*s)/2,(h-720*s)/2);c.scale(s,s);fill(0xff252329);p.setShader(background);c.drawRect(0,0,1280,720,p);p.setShader(null);
+ float t=(SystemClock.uptimeMillis()-start)/1000f,clock=t/1.44f;
+ // Three balls follow alternating parabolic throws between moving gloved hands.
+ float lp=phase(clock*3),rp=phase(clock*3+.5f);
+ float lx=490+8*(float)Math.sin(lp*6.283),ly=309+17*(float)Math.sin(lp*6.283);
+ float rx=790-8*(float)Math.sin(rp*6.283),ry=309+17*(float)Math.sin(rp*6.283);
+ float bob=3*(float)Math.sin(t*4);
+ fill(0x88000000);c.drawOval(542,395,738,423,p);
+ c.save();c.translate(0,bob);arm(c,588,307,lx,ly,true);arm(c,692,307,rx,ry,false);fill(0xff121316);p.setStrokeWidth(14);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(607,343,596,393,p);c.drawLine(673,343,684,393,p);
+ ball(c,640,276,77,3);fill(0xfff5f3ec);c.drawCircle(632,250,34,p);fill(0xff151619);p.setTypeface(heavy);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(51);c.drawText("8",632,268,p);
+ fill(0xfffaf9f3);c.drawRoundRect(568,388,623,410,12,12,p);c.drawRoundRect(657,388,712,410,12,12,p);
+ glove(c,lx,ly,true,lp);glove(c,rx,ry,false,rp);
+ for(int i=0;i<3;i++){float q=clock+i/3f;int leg=(int)Math.floor(q);float u=phase(q);boolean toRight=(leg&1)==0;float x=(toRight?lx:rx)+(toRight?rx-lx:lx-rx)*u;float y=(toRight?ly:ry)+(toRight?ry-ly:ly-ry)*u-4*180*u*(1-u)-21;ball(c,x,y,19,i);}c.restore();
+ float timeProgress=Math.min(1,t/10f),goal=Math.min(timeProgress,target);shown=Math.max(shown,goal);
+ p.setTypeface(heavy);p.setTextSize(112);p.setTextAlign(Paint.Align.CENTER);fill(0xfff7f5f0);c.drawText("POOL",640,524,p);float tw=p.measureText("POOL");letterPath.rewind();p.getTextPath("POOL",0,4,640-tw/2,524,letterPath);
+ c.save();c.clipPath(letterPath);float y=524-86*shown;path.rewind();if(shown>=1){path.addRect(640-tw/2-4,415,640+tw/2+4,530,Path.Direction.CW);}else{path.moveTo(640-tw/2-4,530);path.lineTo(640-tw/2-4,y);for(int i=0;i<=64;i++){float x=640-tw/2-4+(tw+8)*i/64f;path.lineTo(x,y+(float)Math.sin(i*.24+t*5)*3*(float)Math.sin(Math.PI*shown));}path.lineTo(640+tw/2+4,530);path.close();}fill(0xffdc2935);c.drawPath(path,p);c.restore();
+ p.setTypeface(serif);p.setTextSize(45);fill(0xffe3b94e);p.setShader(gold);c.drawText("IMPERIAL",640,582,p);p.setShader(null);p.setTextSize(22);fill(0xffe8ca7e);c.drawText("Ahmed Nasr",640,626,p);
+ if(error!=null){fill(0xfff1baba);p.setTextSize(19);c.drawText(error,640,670,p);}c.restore();
  if(completion!=null&&shown>=1){Runnable done=completion;completion=null;android.util.Log.i("VISUAL","POOL_SPLASH_COMPLETE");post(done);}else if(error==null)postInvalidateOnAnimation();
  }
 }
