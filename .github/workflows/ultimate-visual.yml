@@ -18,6 +18,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      IMPERIAL_PARALLEL_INSTALL: ${{ contains(github.event.head_commit.message, '[parallel-test]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -74,7 +76,7 @@ jobs:
         if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
         uses: actions/upload-artifact@v7
         with:
-          name: POOL-IMPERIAL-5.1.0
+          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.1.0-INDEPENDENT-TEST' || 'POOL-IMPERIAL-5.1.0' }}
           path: build/
           if-no-files-found: error
           retention-days: 1
