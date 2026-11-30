@@ -1,4 +1,4 @@
-name: POOL IMPERIAL 5.4 Royal Visual verification
+name: POOL IMPERIAL 5.4.1 HyperOS compatibility
 on:
   push:
     branches: [ultimate-visual-v50]
@@ -17,7 +17,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       IMPERIAL_PARALLEL_INSTALL: ${{ contains(github.event.head_commit.message, '[parallel-test]') && '1' || '0' }}
     steps:
@@ -28,7 +28,7 @@ jobs:
           java-version: '17'
       - name: Validate scripts before build
         run: |
-          for script in tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh; do bash -n "$script"; done
+          for script in tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh tests/modern_compat.sh; do bash -n "$script"; done
           python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tests/test_world_server.py
       - name: Install Android SDK tools
         run: bash tools/setup_android_sdk.sh
@@ -64,6 +64,33 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           disable-animations: true
           script: bash -o pipefail -c 'bash tests/visual_smoke.sh 2>&1 | tee diagnostics/smoke.log'
+      - name: Android 14 API 34 modern compatibility
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-34.log'
+      - name: Android 15 API 35 modern compatibility
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-35.log'
+      - name: Android 16 API 36 modern compatibility
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-36.log'
       - name: Save diagnostic logs even on failure
         if: always()
         uses: actions/upload-artifact@v7
@@ -76,7 +103,7 @@ jobs:
         if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.4.0-INDEPENDENT-TEST' || 'POOL-IMPERIAL-5.4.0' }}
+          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.4.1-INDEPENDENT-TEST' || 'POOL-IMPERIAL-5.4.1' }}
           path: build/
           if-no-files-found: error
           retention-days: 1
