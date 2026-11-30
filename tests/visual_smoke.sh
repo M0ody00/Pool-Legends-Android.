@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
+APK=build/POOL-IMPERIAL-5.1.0.apk
+if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
+  PKG=com.ahmednasr.poolimperial
+  APK=build/POOL-IMPERIAL-5.1.0-INDEPENDENT.apk
+fi
 mkdir -p diagnostics
 adb wait-for-device
 adb shell input keyevent 82
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell am force-stop "$PKG"
-adb install -r build/POOL-IMPERIAL-5.1.0.apk
+adb install -r "$APK"
 adb logcat -c
 adb logcat -v threadtime -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I > diagnostics/runtime.log &
 LOG_PID=$!
