@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.1.0.apk
+APK=build/POOL-IMPERIAL-5.2.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial
-  APK=build/POOL-IMPERIAL-5.1.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.ultimate
+  APK=build/POOL-IMPERIAL-5.2.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 adb wait-for-device
@@ -73,6 +73,7 @@ sleep 4
 adb exec-out screencap -p > build/splash-preview.png
 wait_log 'POOL_SPLASH_COMPLETE'
 wait_log 'STANDALONE_READY'
+wait_log 'CUE_BOUNDS_VERIFIED 269'
 wait_log 'SCREEN_RENDERED 0'
 # Save actual emulator screenshots in the short-lived APK artifact for visual verification.
 sleep 1
@@ -93,6 +94,47 @@ wait_log 'SCREEN_RENDERED 18'
 tap menu 1000 628
 wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 0'
+# Verify the expanded local mode screens, theme selection, and actual career entry.
+tap menu 1073 243
+wait_log 'SCREEN_RENDERED 22'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 225 185
+wait_log 'SCREEN_RENDERED 21'
+adb exec-out screencap -p > build/empire-preview.png
+tap menu 640 650
+wait_log 'IMPERIAL_MODE 12 0'
+wait_log 'SCREEN_RENDERED 3'
+tap game 53 41
+tap menu 640 413
+wait_log 'SCREEN_RENDERED 0'
+tap menu 1073 243
+wait_log 'SCREEN_RENDERED 22'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 225 380
+wait_log 'SCREEN_RENDERED 24'
+tap menu 640 675
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 225 555
+wait_log 'SCREEN_RENDERED 17'
+tap menu 1100 45
+wait_log 'SCREEN_RENDERED 25'
+tap menu 630 205
+wait_log 'TABLE_THEME 1'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 630 555
+wait_log 'SCREEN_RENDERED 23'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 1030 555
+wait_log 'SCREEN_RENDERED 26'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
 tap menu 1172 687
@@ -140,6 +182,7 @@ adb shell input swipe $coords 650
 wait_log 'VCT_SHOT'
 sleep 7
 wait_log 'FRAME_P95_MS='
+adb shell dumpsys gfxinfo "$PKG" > diagnostics/gfxinfo.log
 adb logcat -d -s CHAMPION:I | grep -E 'FRAME_SAMPLE|FRAME_P95_MS' | tee diagnostics/performance.log
 grep -q 'quality=2' diagnostics/performance.log
 adb shell pidof "$PKG"
