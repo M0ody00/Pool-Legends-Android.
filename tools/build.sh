@@ -28,7 +28,16 @@ trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 python3 tests/test_world_server.py http://127.0.0.1:18080 | tee /tmp/vct-server-test.log
 kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
-"$BT/aapt2" link -I "$JAR" --manifest app/src/main/AndroidManifest.xml --java work/gen -o work/unsigned.apk work/res.zip
+APP_ID=com.ahmednasr.cuetour.elite
+MANIFEST=app/src/main/AndroidManifest.xml
+APK_NAME=POOL-IMPERIAL-5.1.0.apk
+if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
+  APP_ID=com.ahmednasr.poolimperial
+  APK_NAME=POOL-IMPERIAL-5.1.0-INDEPENDENT.apk
+  MANIFEST=work/parallel-manifest.xml
+  sed "s/package=\"com.ahmednasr.cuetour.elite\"/package=\"$APP_ID\"/" app/src/main/AndroidManifest.xml > "$MANIFEST"
+fi
+"$BT/aapt2" link -I "$JAR" --manifest "$MANIFEST" --java work/gen -o work/unsigned.apk work/res.zip
 mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
 javac -Xlint:all -encoding UTF-8 --release 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
 jar cf work/classes.jar -C work/classes .
@@ -51,7 +60,7 @@ else
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
-APK=build/POOL-IMPERIAL-5.1.0.apk
+APK="build/$APK_NAME"
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
@@ -69,7 +78,7 @@ else
 fi
 printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee build/SIGNING-INFO.txt
 "$BT/aapt" dump badging "$APK" | tee /tmp/vct-manifest.log
-grep -q "package: name='com.ahmednasr.cuetour.elite'" /tmp/vct-manifest.log
+grep -Fq "package: name='$APP_ID'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
 grep -q "versionCode='510'" /tmp/vct-manifest.log
@@ -93,4 +102,4 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
 
-(cd build && sha256sum POOL-IMPERIAL-5.1.0.apk > SHA256SUMS.txt)
+(cd build && sha256sum "$APK_NAME" > SHA256SUMS.txt)
