@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.cuetour.elite" android:versionCode="530" android:versionName="5.3.0-worlds" android:installLocation="internalOnly">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ahmednasr.cuetour.elite" android:versionCode="540" android:versionName="5.4.0-royal" android:installLocation="internalOnly">
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="30"/>
  <application android:networkSecurityConfig="@xml/network_security_config" android:label="POOL IMPERIAL" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:extractNativeLibs="false" android:hardwareAccelerated="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:supportsRtl="true" android:enableOnBackInvokedCallback="true">
   <activity android:name="com.ahmednasr.velvetcuetour.MainActivity" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
