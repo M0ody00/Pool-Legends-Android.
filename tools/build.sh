@@ -54,7 +54,7 @@ grep -q "package: name='com.ahmednasr.cuetour.elite'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
 grep -q "versionCode='510'" /tmp/vct-manifest.log
-grep -q "application-label:\x27POOL IMPERIAL\x27" /tmp/vct-manifest.log
+grep -Fq "application-label:'POOL IMPERIAL'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 grep -q "Verified using v1 scheme (JAR signing): true" /tmp/vct-signature.log
 grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/vct-signature.log
