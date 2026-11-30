@@ -52,6 +52,11 @@ jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
 python3 tools/embed_assets.py work/unsigned.apk work/app-assets/classic-assets.zip
+if [[ -n "${IMPERIAL_IMPORT_PACK:-}" ]]; then
+  # Local or private authorized builder only. Never publish a supplemental pack from a public CI job.
+  if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then echo "Supplemental import must be built locally" >&2; exit 1; fi
+  python3 tools/imperial_import.py embed work/unsigned.apk "$IMPERIAL_IMPORT_PACK"
+fi
 "$BT/zipalign" -f 4 work/unsigned.apk work/aligned.apk
 KS="$RUNNER_TEMP/imperial-signing.jks"; STORE=android; ALIAS=velvettest; KEY=android
 SIGNING_MODE=TEST_ONLY
@@ -106,7 +111,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  m=json.loads(z.read("assets/asset-manifest.json"))
  assert m["count"]==1960 and m["source_sha256"]=="9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193"
  assert all(hashlib.sha256(z.read(k)).hexdigest()==h for k,h in m["entries"].items())
- assert len([k for k in n if k.startswith("assets/")])==1961
+ assert len([k for k in n if k.startswith("assets/") and not k.startswith("assets/imperial-import/")])==1961
+ if "assets/imperial-import/catalog.json" in n:
+  im=json.loads(z.read("assets/imperial-import/catalog.json")); assert all(hashlib.sha256(z.read("assets/imperial-import/"+k)).hexdigest()==h for k,h in im["hashes"].items())
  assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m["entries"] if k.endswith(".mp3"))
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY
