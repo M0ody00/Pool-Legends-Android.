@@ -36,12 +36,18 @@ jar cf work/classes.jar -C work/classes .
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
 python3 tools/embed_assets.py work/unsigned.apk work/app-assets/classic-assets.zip
 "$BT/zipalign" -f 4 work/unsigned.apk work/aligned.apk
-KS="$RUNNER_TEMP/velvet-test.jks"; STORE=android; ALIAS=velvettest; KEY=android
+KS="$RUNNER_TEMP/imperial-signing.jks"; STORE=android; ALIAS=velvettest; KEY=android
+SIGNING_MODE=TEST_ONLY
+if [[ "${REQUIRE_OWNER_SIGNING:-0}" == "1" && -z "${OWNER_KEYSTORE_BASE64:-}" ]]; then
+  echo "Production signing blocked: configure the owner keystore in GitHub Actions secrets." >&2
+  exit 1
+fi
 if [[ -n "${OWNER_KEYSTORE_BASE64:-}" ]]; then
  printf '%s' "$OWNER_KEYSTORE_BASE64" | base64 -d > "$KS"; chmod 600 "$KS"
  STORE="${OWNER_STORE_PASSWORD:?}"; ALIAS="${OWNER_KEY_ALIAS:?}"; KEY="${OWNER_KEY_PASSWORD:?}"
+ SIGNING_MODE=OWNER
 else
- keytool -genkeypair -keystore "$KS" -storepass "$STORE" -keypass "$KEY" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Velvet Cue Tour Test,O=Ahmed Nasr,C=EG"
+ keytool -genkeypair -keystore "$KS" -storepass "$STORE" -keypass "$KEY" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=POOL IMPERIAL Test,O=Ahmed Nasr,C=EG"
 fi
 trap 'rm -f "$KS"' EXIT
 export SIGN_STORE="$STORE" SIGN_KEY="$KEY"
@@ -49,6 +55,19 @@ APK=build/POOL-IMPERIAL-5.1.0.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass env:SIGN_STORE --key-pass env:SIGN_KEY --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$APK" work/aligned.apk
 "$BT/zipalign" -c 4 "$APK"
 "$BT/apksigner" verify --verbose --print-certs --min-sdk-version 23 --max-sdk-version 35 "$APK" | tee /tmp/vct-signature.log
+CERT_SHA256=$(sed -n "s/^Signer #1 certificate SHA-256 digest: //p" /tmp/vct-signature.log | head -1)
+test -n "$CERT_SHA256"
+if [[ -n "${OWNER_CERT_SHA256:-}" && "$SIGNING_MODE" == "OWNER" ]]; then
+  if [[ "${CERT_SHA256,,}" != "${OWNER_CERT_SHA256,,}" ]]; then
+    echo "Owner signing certificate mismatch; refusing to release." >&2; exit 1
+  fi
+fi
+if [[ "$SIGNING_MODE" == "TEST_ONLY" ]]; then
+  echo "TEST ONLY: ephemeral certificate; cannot update a differently signed installation." | tee build/INSTALLATION-NOTICE.txt
+else
+  echo "Owner-signed: update requires the same certificate as the installed app." | tee build/INSTALLATION-NOTICE.txt
+fi
+printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee build/SIGNING-INFO.txt
 "$BT/aapt" dump badging "$APK" | tee /tmp/vct-manifest.log
 grep -q "package: name='com.ahmednasr.cuetour.elite'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
