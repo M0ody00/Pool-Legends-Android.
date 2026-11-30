@@ -23,7 +23,7 @@ public final class ClassicAssets implements Closeable{
   try{
    Enumeration<? extends ZipEntry> es=zip.entries();while(es.hasMoreElements()){String n=es.nextElement().getName();if(n.startsWith(HD+"cue_")&&n.endsWith(".png")&&n.substring(HD.length()).indexOf('/')<0)cues.add(n.substring(HD.length()));}
    Collections.sort(cues);if(cues.remove("cue_basic.png"))cues.add(0,"cue_basic.png");
-   if(cues.isEmpty())throw new IOException("This is not the classic game APK: cue catalog missing");
+   if(cues.size()!=EquipmentSpec.LEGACY)throw new IOException("Legacy equipment catalog mismatch");for(int i=0;i<EquipmentSpec.EXTRA;i++)cues.add("imperial:"+i);
    for(String r:ROOMS)if(zip.getEntry(HD+"levels-"+r+"-game.plist")==null||zip.getEntry(HD+"levels-"+r+"-game.pvr.ccz")==null)throw new IOException("Missing room: "+r);
    for(int i=0;i<cues.size();i++){if(cue(i)==null)throw new IOException("Cue image could not be decoded: "+cues.get(i));Rect bounds=cueBounds(i);if(bounds.isEmpty()||bounds.width()>=bounds.height())throw new IOException("Invalid vertical cue art: "+cues.get(i));if(i%12==0)progress.update(.05f+.52f*i/cues.size());}progress.update(.58f);
    android.util.Log.i("CLASSIC","CUE_DECODE_OK count="+cues.size());android.util.Log.i("VISUAL","CUE_BOUNDS_VERIFIED "+cues.size());
@@ -35,13 +35,13 @@ public final class ClassicAssets implements Closeable{
   }catch(Exception e){zip.close();throw e;}
  }
  int count(){return cues.size();}
- String cueName(int i){String n=cues.get(i).substring(4).replace(".png","");return n.replaceAll("([a-z0-9])([A-Z])","$1 $2");}
+ String cueName(int i){if(i>=EquipmentSpec.LEGACY)return EquipmentSpec.name(i-EquipmentSpec.LEGACY);String n=cues.get(i).substring(4).replace(".png","");return n.replaceAll("([a-z0-9])([A-Z])","$1 $2");}
  byte[] read(String name,int max)throws IOException{
   ZipEntry e=zip.getEntry(name);if(e==null||e.getSize()<0||e.getSize()>max)throw new IOException("Missing/oversize asset: "+name);
   try(InputStream in=zip.getInputStream(e);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[16384];int n;while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("Asset too large");out.write(b,0,n);}return out.toByteArray();}
  }
  Bitmap image(String n){String key="png:"+n;Bitmap old=images.get(key);if(old!=null)return old;try{byte[] data=read(HD+n,8*1024*1024);BitmapFactory.Options opts=new BitmapFactory.Options();opts.inPreferredConfig=Bitmap.Config.ARGB_8888;opts.inScaled=false;Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length,opts);if(b!=null)images.put(key,b);return b;}catch(IOException ex){return null;}}
- Bitmap cue(int i){return image(cues.get(i));}
+ Bitmap cue(int i){if(i<0||i>=count())return null;if(i<EquipmentSpec.LEGACY)return image(cues.get(i));String key=cues.get(i);Bitmap b=images.get(key);if(b==null){b=EquipmentArt.cue(i-EquipmentSpec.LEGACY);images.put(key,b);}return b;}
  final Map<Integer,Rect> cueBounds=new HashMap<>();
  Rect cueBounds(int id){Rect cached=cueBounds.get(id);if(cached!=null)return cached;Bitmap b=cue(id);if(b==null)return new Rect(0,0,1,1);int w=b.getWidth(),h=b.getHeight(),l=w,t=h,r=0,bot=0;int[] row=new int[w];for(int y=0;y<h;y++){b.getPixels(row,0,w,0,y,w,1);for(int x=0;x<w;x++)if((row[x]>>>24)>14){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);bot=Math.max(bot,y+1);}}Rect box=r>l&&bot>t?new Rect(l,t,r,bot):new Rect(0,0,w,h);cueBounds.put(id,box);return box;}
 
