@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.4.0.apk
+APK=build/POOL-IMPERIAL-5.4.1.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.royal
-  APK=build/POOL-IMPERIAL-5.4.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.compat
+  APK=build/POOL-IMPERIAL-5.4.1-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 adb wait-for-device
@@ -73,6 +73,7 @@ sleep 4
 adb exec-out screencap -p > build/splash-preview.png
 wait_log 'POOL_SPLASH_COMPLETE'
 wait_log 'STANDALONE_READY'
+wait_log 'COMPAT_FIRST_FRAME renderer=hardware'
 wait_log 'CUE_BOUNDS_VERIFIED 269'
 wait_log 'SCREEN_RENDERED 0'
 # Save actual emulator screenshots in the short-lived APK artifact for visual verification.
