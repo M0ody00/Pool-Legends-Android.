@@ -40,7 +40,7 @@ public final class ClassicAssets implements Closeable{
   ZipEntry e=zip.getEntry(name);if(e==null||e.getSize()<0||e.getSize()>max)throw new IOException("Missing/oversize asset: "+name);
   try(InputStream in=zip.getInputStream(e);ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[16384];int n;while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("Asset too large");out.write(b,0,n);}return out.toByteArray();}
  }
- Bitmap image(String n){String key="png:"+n;Bitmap old=images.get(key);if(old!=null)return old;try{byte[] data=read(HD+n,8*1024*1024);Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length);if(b!=null)images.put(key,b);return b;}catch(IOException ex){return null;}}
+ Bitmap image(String n){String key="png:"+n;Bitmap old=images.get(key);if(old!=null)return old;try{byte[] data=read(HD+n,8*1024*1024);BitmapFactory.Options opts=new BitmapFactory.Options();opts.inPreferredConfig=Bitmap.Config.ARGB_8888;opts.inScaled=false;Bitmap b=BitmapFactory.decodeByteArray(data,0,data.length,opts);if(b!=null)images.put(key,b);return b;}catch(IOException ex){return null;}}
  Bitmap cue(int i){return image(cues.get(i));}
  final Map<Integer,Rect> cueBounds=new HashMap<>();
  Rect cueBounds(int id){Rect cached=cueBounds.get(id);if(cached!=null)return cached;Bitmap b=cue(id);if(b==null)return new Rect(0,0,1,1);int w=b.getWidth(),h=b.getHeight(),l=w,t=h,r=0,bot=0;int[] row=new int[w];for(int y=0;y<h;y++){b.getPixels(row,0,w,0,y,w,1);for(int x=0;x<w;x++)if((row[x]>>>24)>14){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);bot=Math.max(bot,y+1);}}Rect box=r>l&&bot>t?new Rect(l,t,r,bot):new Rect(0,0,w,h);cueBounds.put(id,box);return box;}
@@ -73,8 +73,7 @@ public final class ClassicAssets implements Closeable{
   byte[] p=new byte[expected];int pos=0;try(InputStream in=new InflaterInputStream(new ByteArrayInputStream(cc,16,cc.length-16))){while(pos<p.length){int n=in.read(p,pos,p.length-pos);if(n<0)break;pos+=n;}if(pos!=expected||in.read()!=-1)throw new IOException("Truncated atlas");}
   ByteBuffer b=ByteBuffer.wrap(p).order(ByteOrder.LITTLE_ENDIAN);int header=b.getInt(),h=b.getInt(),w=b.getInt();
   if(header!=52||w<=0||h<=0||w>4096||h>4096||b.getInt(24)!=32||52L+4L*w*h!=p.length||b.getInt(44)!=0x21525650)throw new IOException("Unsupported PVR format");
-  int[] pixels=new int[w*h];for(int i=0,j=52;i<pixels.length;i++,j+=4)pixels[i]=((p[j+3]&255)<<24)|((p[j]&255)<<16)|((p[j+1]&255)<<8)|(p[j+2]&255);
-  Bitmap result=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);images.put(key,result);return result;
+  Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);int[] pixels=new int[w];for(int y=0,j=52;y<h;y++){for(int i=0;i<w;i++,j+=4)pixels[i]=((p[j+3]&255)<<24)|((p[j]&255)<<16)|((p[j+1]&255)<<8)|(p[j+2]&255);result.setPixels(pixels,0,w,0,y,w,1); }images.put(key,result);return result;
  }
  Bitmap frame(String atlas,String name){String key=atlas+":"+name;Bitmap old=images.get(key);if(old!=null)return old;try{Frame f=frames(atlas).get(name);if(f==null)return null;int[] a=f.rect;Bitmap tex=atlas(atlas);Bitmap crop=Bitmap.createBitmap(tex,a[0],a[1],f.rotated?a[3]:a[2],f.rotated?a[2]:a[3]);if(f.rotated){Matrix m=new Matrix();m.setRotate(-90);crop=Bitmap.createBitmap(crop,0,0,crop.getWidth(),crop.getHeight(),m,true);}
    if(f.source!=null&&f.source.length==2&&f.trim!=null&&f.trim.length==4&&(crop.getWidth()!=f.source[0]||crop.getHeight()!=f.source[1])){Bitmap pad=Bitmap.createBitmap(f.source[0],f.source[1],Bitmap.Config.ARGB_8888);new Canvas(pad).drawBitmap(crop,f.trim[0],f.trim[1],null);crop=pad;}
@@ -86,5 +85,6 @@ public final class ClassicAssets implements Closeable{
   return assetManager.openFd("Sounds and Music/"+folder+"/"+name+".mp3");
  }
  void checkAudio(String folder,String name)throws IOException{try(android.content.res.AssetFileDescriptor d=audio(folder,name)){if(d.getLength()<=0)throw new IOException("Empty audio asset");}}
+ void trimMemory(){images.trimToSize(8*1024*1024);}
  @Override public void close()throws IOException{images.evictAll();zip.close();}
 }
