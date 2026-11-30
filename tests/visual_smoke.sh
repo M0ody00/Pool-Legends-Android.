@@ -6,7 +6,7 @@ adb wait-for-device
 adb shell input keyevent 82
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell am force-stop "$PKG"
-adb install -r build/Classic-Cue-Tour-Ultimate-Visual-5.0.0.apk
+adb install -r build/POOL-IMPERIAL-5.1.0.apk
 adb logcat -c
 adb logcat -v threadtime -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I > diagnostics/runtime.log &
 LOG_PID=$!
@@ -64,6 +64,8 @@ PY
   adb shell input tap $coords
 }
 wait_log 'POOL_SPLASH_START'
+sleep 4
+adb exec-out screencap -p > build/splash-preview.png
 wait_log 'POOL_SPLASH_COMPLETE'
 wait_log 'STANDALONE_READY'
 wait_log 'SCREEN_RENDERED 0'
@@ -86,6 +88,12 @@ wait_log 'SCREEN_RENDERED 18'
 tap menu 1000 628
 wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 0'
+tap menu 1172 687
+wait_log 'SCREEN_RENDERED 4'
+tap menu 1080 308
+wait_log 'QUALITY 2'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
 tap menu 1234 687
@@ -115,6 +123,20 @@ adb shell input swipe $coords 550
 wait_log 'SLIDER_AIM_MOVED'
 sleep 1
 adb exec-out screencap -p > build/match-preview.png
+# Execute a real practice shot on Ultra and retain frame-time measurements.
+tap game 600 380
+coords=$(python3 - "$viewport" <<'PY'
+import sys
+x,y,w,h=map(int,sys.argv[1].split('VCT_VIEWPORT ')[-1].split()[:4]);s=min(w/1280,h/720);b=y+(h-720*s)/2
+print(round(x+58*s),round(b+210*s),round(x+58*s),round(b+535*s))
+PY
+)
+adb shell input swipe $coords 650
+wait_log 'VCT_SHOT'
+sleep 7
+wait_log 'FRAME_P95_MS='
+adb logcat -d -s CHAMPION:I | grep -E 'FRAME_SAMPLE|FRAME_P95_MS' | tee diagnostics/performance.log
+grep -q 'quality=2' diagnostics/performance.log
 adb shell pidof "$PKG"
 adb logcat -d -s AndroidRuntime:E > /tmp/visual-android-runtime.log
 if grep -F "Process: $PKG" /tmp/visual-android-runtime.log; then
