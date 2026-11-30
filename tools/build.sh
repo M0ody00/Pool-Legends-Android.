@@ -36,10 +36,10 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 APP_ID=com.ahmednasr.cuetour.elite
 MANIFEST=app/src/main/AndroidManifest.xml
-APK_NAME=POOL-IMPERIAL-5.3.0.apk
+APK_NAME=POOL-IMPERIAL-5.4.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  APP_ID=com.ahmednasr.poolimperial.worlds
-  APK_NAME=POOL-IMPERIAL-5.3.0-INDEPENDENT.apk
+  APP_ID=com.ahmednasr.poolimperial.royal
+  APK_NAME=POOL-IMPERIAL-5.4.0-INDEPENDENT.apk
   MANIFEST=work/parallel-manifest.xml
   sed "s/package=\"com.ahmednasr.cuetour.elite\"/package=\"$APP_ID\"/" app/src/main/AndroidManifest.xml > "$MANIFEST"
 fi
@@ -87,7 +87,7 @@ printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee 
 grep -Fq "package: name='$APP_ID'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='530'" /tmp/vct-manifest.log
+grep -q "versionCode='540'" /tmp/vct-manifest.log
 grep -Fq "application-label:'POOL IMPERIAL'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 if grep -q "android.permission.INTERNET" /tmp/vct-manifest.log; then echo "Offline build unexpectedly requests Internet"; exit 1; fi
