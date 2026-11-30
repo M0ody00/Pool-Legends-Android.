@@ -39,7 +39,7 @@ final class PoolSplash extends View {
  glove(c,lx,ly,true,lp);glove(c,rx,ry,false,rp);
  for(int i=0;i<3;i++){float q=clock+i/3f;int leg=(int)Math.floor(q);float u=phase(q);boolean toRight=(leg&1)==0;float x=(toRight?lx:rx)+(toRight?rx-lx:lx-rx)*u;float y=(toRight?ly:ry)+(toRight?ry-ly:ly-ry)*u-4*180*u*(1-u)-21;ball(c,x,y,19,i);}c.restore();
  float timeProgress=Math.min(1,t/10f),goal=Math.min(timeProgress,target);shown=Math.max(shown,goal);
- p.setTypeface(heavy);p.setTextSize(112);p.setTextAlign(Paint.Align.CENTER);fill(0xfff7f5f0);c.drawText("POOL",640,524,p);float tw=p.measureText("POOL");letterPath.rewind();p.getTextPath("POOL",0,4,640-tw/2,524,letterPath);
+ p.setTypeface(heavy);p.setTextSize(112);p.setTextAlign(Paint.Align.CENTER);fill(0xfff7f5f0);c.drawText("POOL",640,524,p);float tw=p.measureText("POOL");letterPath.rewind();p.setTextAlign(Paint.Align.LEFT);p.getTextPath("POOL",0,4,640-tw/2,524,letterPath);p.setTextAlign(Paint.Align.CENTER);
  c.save();c.clipPath(letterPath);float y=524-86*shown;path.rewind();if(shown>=1){path.addRect(640-tw/2-4,415,640+tw/2+4,530,Path.Direction.CW);}else{path.moveTo(640-tw/2-4,530);path.lineTo(640-tw/2-4,y);for(int i=0;i<=64;i++){float x=640-tw/2-4+(tw+8)*i/64f;path.lineTo(x,y+(float)Math.sin(i*.24+t*5)*3*(float)Math.sin(Math.PI*shown));}path.lineTo(640+tw/2+4,530);path.close();}fill(0xffdc2935);c.drawPath(path,p);c.restore();
  p.setTypeface(serif);p.setTextSize(45);fill(0xffe3b94e);p.setShader(gold);c.drawText("IMPERIAL",640,582,p);p.setShader(null);p.setTextSize(22);fill(0xffe8ca7e);c.drawText("Ahmed Nasr",640,626,p);
  if(error!=null){fill(0xfff1baba);p.setTextSize(19);c.drawText(error,640,670,p);}c.restore();
