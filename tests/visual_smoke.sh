@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.2.0.apk
+APK=build/POOL-IMPERIAL-5.3.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.ultimate
-  APK=build/POOL-IMPERIAL-5.2.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.worlds
+  APK=build/POOL-IMPERIAL-5.3.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 adb wait-for-device
@@ -94,6 +94,42 @@ wait_log 'SCREEN_RENDERED 18'
 tap menu 1000 628
 wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 0'
+# Exercise world portal, bilingual rule screen, custom builder and real mod match.
+tap menu 1120 43
+wait_log 'SCREEN_RENDERED 27'
+adb exec-out screencap -p > build/worlds-preview.png
+tap menu 1050 360
+wait_log 'SCREEN_RENDERED 28'
+adb exec-out screencap -p > build/mod-lab-preview.png
+tap menu 185 270
+wait_log 'MOD_RULES 0'
+wait_log 'SCREEN_RENDERED 29'
+adb exec-out screencap -p > build/mod-rules-preview.png
+tap menu 140 640
+wait_log 'SCREEN_RENDERED 33'
+tap menu 640 688
+wait_log 'SCREEN_RENDERED 29'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 28'
+tap menu 790 125
+tap menu 480 270
+wait_log 'MOD_RULES 17'
+wait_log 'SCREEN_RENDERED 29'
+tap menu 670 640
+wait_log 'SCREEN_RENDERED 30'
+tap menu 450 195
+tap menu 640 640
+wait_log 'SCREEN_RENDERED 29'
+tap menu 1040 640
+wait_log 'MOD_STARTED 17'
+wait_log 'SCREEN_RENDERED 3'
+tap game 53 41
+tap menu 640 413
+wait_log 'SCREEN_RENDERED 28'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 27'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 0'
 # Verify the expanded local mode screens, theme selection, and actual career entry.
