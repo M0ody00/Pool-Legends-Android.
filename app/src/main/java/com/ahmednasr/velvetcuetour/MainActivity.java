@@ -24,7 +24,7 @@ public final class MainActivity extends Activity {
   catch(RuntimeException|LinkageError|OutOfMemoryError ex){showFailure("Splash",ex);return;}
   new Thread(()->{try{
    ClassicAssets a=new ClassicAssets(this,new File(getApplicationInfo().sourceDir),progress->runOnUiThread(()->{if(!dead&&!failed)splash.progress(progress);}));
-   if(a.count()!=269){a.close();throw new IOException("Unexpected cue count");}
+   if(a.count()!=EquipmentSpec.TOTAL){a.close();throw new IOException("Unexpected cue count");}
    runOnUiThread(()->{if(dead||failed){try{a.close();}catch(Exception ignored){}return;}assets=a;try{
     game=new TourView(this,a);if(safeRenderer)game.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
     splash.ready(()->{if(dead||failed)return;try{setContentView(game);immersive();if(resumed)game.resumeAudio();Log.i("CLASSIC","CLASSIC_IMPORT_OK cues="+a.count()+" rooms=7");Log.i("CLASSIC","STANDALONE_READY");}catch(RuntimeException|LinkageError|OutOfMemoryError ex){showFailure("Game activation",ex);}});
