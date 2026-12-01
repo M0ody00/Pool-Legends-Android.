@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
+adb() { timeout --kill-after=5s 25s adb "$@"; }
+trap 'echo "COMPAT_FAILED line=$LINENO command=$BASH_COMMAND" >&2' ERR
 PKG=com.ahmednasr.cuetour.elite
 APK=build/POOL-IMPERIAL-5.5.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then PKG=com.ahmednasr.poolimperial.equipment; APK=build/POOL-IMPERIAL-5.5.0-INDEPENDENT.apk; fi
-adb wait-for-device
+timeout --kill-after=5s 60s adb wait-for-device
 api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb shell wm size 1080x2400
 adb shell wm density 420
 adb shell input keyevent 82
 adb shell settings put global stay_on_while_plugged_in 7
-adb install -r "$APK"
+timeout --kill-after=5s 90s adb install -r "$APK"
 wait_for() {
- for i in $(seq 1 100); do
+ local deadline=$((SECONDS+110))
+ echo "WAIT $1"
+ while (( SECONDS < deadline )); do
   if adb logcat -b crash -d | grep -F "Process: $PKG" >/dev/null; then adb logcat -b crash -d; return 1; fi
   if adb logcat -d -s VISUAL:V CLASSIC:V AndroidRuntime:E | grep -F 'COMPAT_LAUNCH_FAILURE' >/dev/null; then adb logcat -d -s VISUAL:V CLASSIC:V AndroidRuntime:E; return 1; fi
-  if adb logcat -d -s VISUAL:V CLASSIC:V VCT:V | grep -F "$1" >/dev/null; then return 0; fi
+  if adb logcat -d -s VISUAL:V CLASSIC:V VCT:V | grep -F "$1" >/dev/null; then echo "PASS $1"; return 0; fi
   sleep 1
  done
  adb logcat -d -s VISUAL:V CLASSIC:V VCT:V AndroidRuntime:E
