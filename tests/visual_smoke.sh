@@ -4,10 +4,10 @@ set -euo pipefail
 adb() { timeout --kill-after=5s 25s adb "$@"; }
 trap 'echo "SMOKE_FAILED line=$LINENO command=$BASH_COMMAND" >&2' ERR
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.6.1.apk
+APK=build/POOL-IMPERIAL-6.0.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.rounded
-  APK=build/POOL-IMPERIAL-5.6.1-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.perfection
+  APK=build/POOL-IMPERIAL-6.0.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 timeout --kill-after=5s 60s adb wait-for-device
@@ -140,6 +140,14 @@ wait_log 'MOD_STARTED 1'
 wait_log 'SCREEN_RENDERED 3'
 sleep 2
 adb exec-out screencap -p > build/red-laser-preview.png
+tap game 53 41
+tap menu 640 413
+wait_log 'SCREEN_RENDERED 28'
+tap menu 480 270
+wait_log 'SCREEN_RENDERED 29'
+tap menu 1050 568
+wait_log 'MATCH_RESTORED'
+wait_log 'SCREEN_RENDERED 3'
 tap game 53 41
 tap menu 640 413
 wait_log 'SCREEN_RENDERED 28'
