@@ -8,6 +8,8 @@ on:
       - 'app/src/main/java/**'
       - 'tests/visual_smoke.sh'
       - 'tests/modern_compat.sh'
+      - 'tests/*Tests.java'
+      - 'tools/build.sh'
       - '.github/workflows/importer-validation.yml'
   workflow_dispatch:
 permissions:
@@ -43,3 +45,10 @@ jobs:
           mapfile -t SRC < <(find app/src/main/java work/gen -name '*.java')
           javac -Xlint:all -encoding UTF-8 --release 8 -classpath "$JAR" -d work/classes "${SRC[@]}"
           echo ANDROID_IMPORT_INTEGRATION_COMPILED
+      - name: Verify gameplay logic
+        run: |
+          mkdir -p work/logic
+          B=app/src/main/java/com/ahmednasr/velvetcuetour
+          javac -Xlint:all -d work/logic "$B/Engine.java" "$B/ModRules.java" "$B/LaserPath.java" tests/LaserPathTests.java tests/GameLogicAuditTests.java
+          java -cp work/logic com.ahmednasr.velvetcuetour.LaserPathTests
+          java -cp work/logic com.ahmednasr.velvetcuetour.GameLogicAuditTests
