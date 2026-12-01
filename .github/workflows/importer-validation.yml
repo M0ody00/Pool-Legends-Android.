@@ -5,6 +5,9 @@ on:
     paths:
       - 'tools/imperial_import.py'
       - 'tests/test_imperial_import.py'
+      - 'app/src/main/java/**'
+      - 'tests/visual_smoke.sh'
+      - 'tests/modern_compat.sh'
       - '.github/workflows/importer-validation.yml'
   workflow_dispatch:
 permissions:
@@ -25,6 +28,8 @@ jobs:
         run: |
           python3 -m py_compile tools/imperial_import.py tests/test_imperial_import.py
           bash -n tools/build.sh
+          bash -n tests/visual_smoke.sh
+          bash -n tests/modern_compat.sh
           python3 tests/test_imperial_import.py
       - name: Compile Android integration without proprietary inputs
         run: |
