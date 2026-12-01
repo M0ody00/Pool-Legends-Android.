@@ -4,10 +4,10 @@ set -euo pipefail
 adb() { timeout --kill-after=5s 25s adb "$@"; }
 trap 'echo "SMOKE_FAILED line=$LINENO command=$BASH_COMMAND" >&2' ERR
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.6.0.apk
+APK=build/POOL-IMPERIAL-5.6.1.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.unified
-  APK=build/POOL-IMPERIAL-5.6.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.rounded
+  APK=build/POOL-IMPERIAL-5.6.1-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
 timeout --kill-after=5s 60s adb wait-for-device
@@ -103,8 +103,17 @@ wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
 # Verify original permanent cue filter, inspect and equip first new cue.
 tap menu 1000 115
-wait_log 'CUE_COLLECTION 5 count=0'
-adb exec-out screencap -p > build/miniclip-cues-empty-preview.png
+if [[ "${IMPERIAL_TEST_FIXTURE:-0}" == 1 ]]; then
+  wait_log 'CUE_COLLECTION 5 count=2'
+  tap menu 400 248
+  wait_log 'SCREEN_RENDERED 18'
+  tap menu 1000 628
+  wait_log 'CUE_SELECTED 293'
+  wait_log 'SCREEN_RENDERED 2'
+else
+  wait_log 'CUE_COLLECTION 5 count=0'
+fi
+adb exec-out screencap -p > build/imported-cues-preview.png
 tap menu 820 115
 wait_log 'CUE_COLLECTION 4 count=24'
 sleep 1
@@ -193,7 +202,13 @@ tap menu 175 220
 wait_log 'SCREEN_RENDERED 34'
 adb exec-out screencap -p > build/permanent-tables-preview.png
 tap menu 800 95
-wait_log 'TABLE_COLLECTION 2 count=0'
+if [[ "${IMPERIAL_TEST_FIXTURE:-0}" == 1 ]]; then
+  wait_log 'TABLE_COLLECTION 2 count=1'
+  tap menu 200 205
+  wait_log 'PERMANENT_TABLE 12'
+else
+  wait_log 'TABLE_COLLECTION 2 count=0'
+fi
 adb exec-out screencap -p > build/miniclip-tables-empty-preview.png
 tap menu 490 95
 wait_log 'TABLE_COLLECTION 1 count=12'
@@ -213,7 +228,13 @@ wait_log 'SCREEN_RENDERED 17'
 tap menu 175 220
 wait_log 'SCREEN_RENDERED 34'
 tap menu 800 95
-wait_log 'TABLE_COLLECTION 2 count=0'
+if [[ "${IMPERIAL_TEST_FIXTURE:-0}" == 1 ]]; then
+  wait_log 'TABLE_COLLECTION 2 count=1'
+  tap menu 200 205
+  wait_log 'PERMANENT_TABLE 12'
+else
+  wait_log 'TABLE_COLLECTION 2 count=0'
+fi
 tap menu 490 95
 wait_log 'TABLE_COLLECTION 1 count=12'
 tap menu 630 205
@@ -247,6 +268,7 @@ adb exec-out screencap -p > build/club-selection-preview.png
 tap menu 640 688
 wait_log 'SCREEN_RENDERED 3'
 wait_log 'PERMANENT_TABLE_RENDERED 1'
+wait_log 'ROUNDED_TABLE_RENDERED '
 tap right 46 561
 wait_log 'AIM_SENSITIVITY 0'
 tap right 46 198
