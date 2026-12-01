@@ -1,4 +1,4 @@
-name: POOL IMPERIAL 5.6.1 Rounded tables and embedded equipment
+name: POOL IMPERIAL 6.0.0 Ultimate Perfection Edition
 on:
   push:
     branches: [ultimate-visual-v50]
@@ -17,7 +17,7 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       IMPERIAL_TEST_FIXTURE: '1'
       IMPERIAL_PARALLEL_INSTALL: ${{ contains(github.event.head_commit.message, '[parallel-test]') && '1' || '0' }}
@@ -123,7 +123,7 @@ jobs:
         if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.6.1-SYNTHETIC-FIXTURE' || 'POOL-IMPERIAL-5.6.1-SYNTHETIC-FIXTURE' }}
+          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-6.0.0-SYNTHETIC-FIXTURE' || 'POOL-IMPERIAL-6.0.0-SYNTHETIC-FIXTURE' }}
           path: build/
           if-no-files-found: error
           retention-days: 1
