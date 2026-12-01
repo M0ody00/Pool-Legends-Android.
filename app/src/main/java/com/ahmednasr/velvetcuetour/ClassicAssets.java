@@ -35,6 +35,8 @@ public final class ClassicAssets implements Closeable{
   }catch(Exception e){zip.close();throw e;}
  }
  int count(){return cues.size();}
+ String cueCollection(int id){return id<EquipmentSpec.LEGACY?"classic":id<EquipmentSpec.TOTAL?"imperial":imported.cueCollection(id-EquipmentSpec.TOTAL);}
+ String tableCollection(int id){return id<EquipmentSpec.TABLES.length?"imperial":imported.tableCollection(id-EquipmentSpec.TABLES.length);}
  int tableCount(){return EquipmentSpec.TABLES.length+imported.tables.size();}
  String tableName(int id){return id<EquipmentSpec.TABLES.length?EquipmentSpec.TABLES[id]:imported.tableName(id-EquipmentSpec.TABLES.length);}
  int tableColor(int id,String key){return id<EquipmentSpec.TABLES.length?(key.equals("felt")?EquipmentSpec.FELTS[id]:key.equals("rail")?EquipmentSpec.RAILS[id]:EquipmentSpec.METALS[id]):imported.tableColor(id-EquipmentSpec.TABLES.length,key);}
