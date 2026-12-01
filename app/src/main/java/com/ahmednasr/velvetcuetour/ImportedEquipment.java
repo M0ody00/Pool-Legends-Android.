@@ -19,9 +19,11 @@ final class ImportedEquipment {
   for(int i=0;i<c.length();i++){JSONObject o=c.getJSONObject(i);validate(o,ids);if(!o.getString("image").equals("cues/"+o.getString("id")+".png"))throw new IOException("Cue path");for(String k:new String[]{"power","aim","spin"})range(o,k,0,100);range(o,"time",15,40);cues.add(o);}
   for(int i=0;i<t.length();i++){JSONObject o=t.getJSONObject(i);validate(o,ids);for(String k:new String[]{"felt","rail","metal"})Color.parseColor(o.getString(k));for(String k:new String[]{"cloth_texture","rail_texture"})if(!o.getString(k).matches("textures/[0-9a-f]{64}\\.png"))throw new IOException("Texture path");tables.add(o);}
  }
- static void validate(JSONObject o,java.util.Set<String> ids)throws Exception{String id=o.getString("id"),n=o.getString("name");if(!id.matches("[a-z0-9_-]{1,64}")||!ids.add(id)||n.isEmpty()||n.length()>64)throw new IOException("Invalid item");}
+ static void validate(JSONObject o,java.util.Set<String> ids)throws Exception{String id=o.getString("id"),n=o.getString("name");if(!id.matches("[a-z0-9_-]{1,64}")||!ids.add(id)||n.isEmpty()||n.length()>64)throw new IOException("Invalid item");String group=o.optString("collection","imported");if(!group.equals("miniclip")&&!group.equals("imported"))throw new IOException("Invalid collection");}
  static void range(JSONObject o,String k,int lo,int hi)throws Exception{int v=o.getInt(k);if(v<lo||v>hi)throw new IOException("Rating");}
  Bitmap bitmap(String path){String key=PREFIX+path;Bitmap b=assets.images.get(key);if(b!=null)return b;try{byte[] data=assets.read(key,8*1024*1024);BitmapFactory.Options opt=new BitmapFactory.Options();opt.inScaled=false;opt.inPreferredConfig=Bitmap.Config.ARGB_8888;b=BitmapFactory.decodeByteArray(data,0,data.length,opt);if(b!=null)assets.images.put(key,b);return b;}catch(IOException ex){return null;}}
+ String cueCollection(int i){return cues.get(i).optString("collection","imported");}
+ String tableCollection(int i){return tables.get(i).optString("collection","imported");}
  String cueName(int i){return cues.get(i).optString("name");}
  int rating(int i,int stat){return cues.get(i).optInt(new String[]{"power","aim","spin","time"}[stat]);}
  Bitmap cue(int i){return bitmap(cues.get(i).optString("image"));}
