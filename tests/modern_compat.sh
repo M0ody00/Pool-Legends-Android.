@@ -3,8 +3,8 @@ set -euo pipefail
 adb() { timeout --kill-after=5s 25s adb "$@"; }
 trap 'echo "COMPAT_FAILED line=$LINENO command=$BASH_COMMAND" >&2' ERR
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.6.1.apk
-if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then PKG=com.ahmednasr.poolimperial.rounded; APK=build/POOL-IMPERIAL-5.6.1-INDEPENDENT.apk; fi
+APK=build/POOL-IMPERIAL-6.0.0.apk
+if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then PKG=com.ahmednasr.poolimperial.perfection; APK=build/POOL-IMPERIAL-6.0.0-INDEPENDENT.apk; fi
 timeout --kill-after=5s 60s adb wait-for-device
 api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 adb shell wm size 1080x2400
