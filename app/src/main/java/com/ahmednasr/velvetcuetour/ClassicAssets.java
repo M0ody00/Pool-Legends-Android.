@@ -23,10 +23,10 @@ public final class ClassicAssets implements Closeable{
   try{
    Enumeration<? extends ZipEntry> es=zip.entries();while(es.hasMoreElements()){String n=es.nextElement().getName();if(n.startsWith(HD+"cue_")&&n.endsWith(".png")&&n.substring(HD.length()).indexOf('/')<0)cues.add(n.substring(HD.length()));}
    Collections.sort(cues);if(cues.remove("cue_basic.png"))cues.add(0,"cue_basic.png");
-   if(cues.size()!=EquipmentSpec.LEGACY)throw new IOException("Legacy equipment catalog mismatch");for(int i=0;i<EquipmentSpec.EXTRA;i++)cues.add("imperial:"+i);imported=new ImportedEquipment(this);for(int i=0;i<imported.cues.size();i++)cues.add("import:"+i);
+   if(cues.size()!=EquipmentSpec.LEGACY)throw new IOException("Legacy equipment catalog mismatch");for(int i=0;i<EquipmentSpec.EXTRA;i++)cues.add("imperial:"+i);imported=new ImportedEquipment(this,new File(context.getFilesDir(),LocalEquipmentPack.NAME));for(int i=0;i<imported.cues.size();i++)cues.add("import:"+i);
    for(String r:ROOMS)if(zip.getEntry(HD+"levels-"+r+"-game.plist")==null||zip.getEntry(HD+"levels-"+r+"-game.pvr.ccz")==null)throw new IOException("Missing room: "+r);
-   for(int i=0;i<cues.size();i++){if(cue(i)==null)throw new IOException("Cue image could not be decoded: "+cues.get(i));Rect bounds=cueBounds(i);if(bounds.isEmpty()||bounds.width()>=bounds.height())throw new IOException("Invalid vertical cue art: "+cues.get(i));if(i%12==0)progress.update(.05f+.52f*i/cues.size());}progress.update(.58f);
-   android.util.Log.i("CLASSIC","CUE_DECODE_OK count="+cues.size());android.util.Log.i("VISUAL","CUE_BOUNDS_VERIFIED "+cues.size());
+   for(int i=0;i<EquipmentSpec.TOTAL;i++){if(cue(i)==null)throw new IOException("Cue image could not be decoded: "+cues.get(i));Rect bounds=cueBounds(i);if(bounds.isEmpty()||bounds.width()>=bounds.height())throw new IOException("Invalid vertical cue art: "+cues.get(i));if(i%12==0)progress.update(.05f+.52f*i/EquipmentSpec.TOTAL);}progress.update(.58f);
+   android.util.Log.i("CLASSIC","CUE_DECODE_OK count="+cues.size());android.util.Log.i("VISUAL","CUE_BOUNDS_VERIFIED "+EquipmentSpec.TOTAL);android.util.Log.i("VISUAL","CUE_CATALOG_READY "+cues.size());
    // Validate every atlas, rather than claiming a successful import for a broken room.
    for(String r:ROOMS){String atlas="levels-"+r+"-game";String[] parts={"backgroundBlur","cloth","tableHorizontal","tableHorizontalBottom","tableVertical","tableVerticalRight","tableCorner","tableCornerTopRight","tableCornerBottomLeft","tableCornerBottomRight","cushion01","cushion02","cushion03","cushion04","cushion05","cushion06","pocketOutline01","pocketOutline02","pocketOutline03","pocketOutline04","pocketOutline05","pocketOutline06","pocket"};for(String part:parts){if(frame(atlas,part+"_"+r+".png")==null)throw new IOException("Missing texture: "+r+"/"+part);}if(image(r+"_MenuImage.png")==null)throw new IOException("Missing room preview: "+r);android.util.Log.i("CLASSIC","ROOM_DECODE_OK "+r);checkAudio("Music","Music_"+r);progress.update(.58f+.32f*(java.util.Arrays.asList(ROOMS).indexOf(r)+1)/ROOMS.length);}
    for(String sound:new String[]{"ballHit","cardFlip","coinsAdded","correctCard","cushionHit","dailySpin","ejectingStacks","lineDrop","placingBall","pocketFall","pocketHit","reelStop","stackHit","stackRoll","strike","wheelPrize","wrongCard"})checkAudio("Sounds",sound);
@@ -94,5 +94,5 @@ public final class ClassicAssets implements Closeable{
  }
  void checkAudio(String folder,String name)throws IOException{try(android.content.res.AssetFileDescriptor d=audio(folder,name)){if(d.getLength()<=0)throw new IOException("Empty audio asset");}}
  void trimMemory(){images.trimToSize(8*1024*1024);}
- @Override public void close()throws IOException{images.evictAll();zip.close();}
+ @Override public void close()throws IOException{images.evictAll();try{imported.close();}finally{zip.close();}}
 }
