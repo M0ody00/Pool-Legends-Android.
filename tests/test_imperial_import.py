@@ -14,8 +14,8 @@ class ImportTests(unittest.TestCase):
                 z.writestr("assets/cue.png",cue);z.writestr("assets/rail.png",tex);z.writestr("assets/cue.plist",atlas);z.writestr("assets/event_cue.png",cue)
             with zipfile.ZipFile(d/"source.apks","w") as z:z.write(d/"base.apk","base.apk")
             def ref(n,b):return {"file":"base.apk!assets/"+n,"sha256":imp.sha(b)}
-            c={"id":"fixture","name":"Fixture Cue","permanent":True,"kind":"cue","image":ref("cue.png",cue),"power":80,"aim":81,"spin":82,"time":30}
-            t={"id":"fixture_table","name":"Fixture Table","permanent":True,"kind":"table","felt":"#336633","rail":"#997744","metal":"#CCAA88","cloth_texture":ref("rail.png",tex),"rail_texture":ref("rail.png",tex)}
+            c={"id":"fixture","name":"Fixture Cue","collection":"miniclip","permanent":True,"kind":"cue","image":ref("cue.png",cue),"power":80,"aim":81,"spin":82,"time":30}
+            t={"id":"fixture_table","name":"Fixture Table","collection":"imported","permanent":True,"kind":"table","felt":"#336633","rail":"#997744","metal":"#CCAA88","cloth_texture":ref("rail.png",tex),"rail_texture":ref("rail.png",tex)}
             with imp.Source(d/"source.apks") as src:
                 self.assertEqual(imp.scan(src)["nested_apks"],["base.apk"])
                 self.assertTrue(any(r["excluded_by_name"] for r in imp.scan(src)["candidates"]))
@@ -24,6 +24,9 @@ class ImportTests(unittest.TestCase):
                 approval={"schema":1,"license_reference":"synthetic test fixture","items":[c,dict(c,id="duplicate"),dict(c,id="seasonal",permanent=False),t]}
                 m=imp.pack(src,approval,d/"pack.zip")
                 self.assertEqual((len(m["cues"]),len(m["tables"])),(1,1))
+                self.assertEqual(m["cues"][0]["collection"],"miniclip")
+                self.assertEqual(m["tables"][0]["collection"],"imported")
+                with self.assertRaises(ValueError):imp.prepare(src,dict(approval,items=[dict(c,collection="unknown")]))
                 with self.assertRaises(ValueError):imp.prepare(src,dict(approval,license_reference=""))
                 with self.assertRaises(ValueError):imp.crop_asset(src,ref("event_cue.png",cue))
                 with self.assertRaises(ValueError):imp.crop_asset(src,dict(ref("cue.png",cue),sha256="wrong"))
