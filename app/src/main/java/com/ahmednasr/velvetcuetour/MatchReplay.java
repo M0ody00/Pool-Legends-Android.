@@ -7,5 +7,6 @@ final class MatchReplay {
  private boolean truncated;
  void clear(){frames.clear();truncated=false;}
  void add(float[] frame){if(frames.size()>=MAX_FRAMES){truncated=true;return;}frames.add(frame);}
+ void markTruncated(){truncated=true;}
  boolean complete(){return !truncated;}
 }
