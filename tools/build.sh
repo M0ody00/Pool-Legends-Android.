@@ -14,7 +14,7 @@ if [[ -f work/reference.apk ]] && ! printf '%s\n' '9deef520defe2acb360fe33f89aab
   exit 1
 fi
 python3 tools/pack_assets.py
-javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java tests/ModEngineTests.java app/src/main/java/com/ahmednasr/velvetcuetour/PrecisionAim.java app/src/main/java/com/ahmednasr/velvetcuetour/ImperialModes.java app/src/main/java/com/ahmednasr/velvetcuetour/EquipmentSpec.java app/src/main/java/com/ahmednasr/velvetcuetour/LaserPath.java tests/LaserPathTests.java tests/GameLogicAuditTests.java
+javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/PocketGeometry.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java tests/ModEngineTests.java app/src/main/java/com/ahmednasr/velvetcuetour/PrecisionAim.java app/src/main/java/com/ahmednasr/velvetcuetour/ImperialModes.java app/src/main/java/com/ahmednasr/velvetcuetour/EquipmentSpec.java app/src/main/java/com/ahmednasr/velvetcuetour/LaserPath.java tests/LaserPathTests.java tests/GameLogicAuditTests.java app/src/main/java/com/ahmednasr/velvetcuetour/CpuPlanner.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchClock.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchReplay.java tests/PerfectionTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=1057 /tmp/vct-engine.log
 java -cp work/tests com.ahmednasr.velvetcuetour.PrecisionAim | tee /tmp/vct-aim.log
@@ -31,8 +31,10 @@ java -cp work/tests com.ahmednasr.velvetcuetour.LaserPathTests | tee /tmp/vct-la
 grep -q LASER_PATH_TESTS_PASSED /tmp/vct-laser.log
 java -cp work/tests com.ahmednasr.velvetcuetour.GameLogicAuditTests | tee /tmp/vct-audit.log
 grep -q GAME_LOGIC_AUDIT_TESTS_PASSED /tmp/vct-audit.log
+java -cp work/tests com.ahmednasr.velvetcuetour.PerfectionTests | tee /tmp/vct-perfection.log
+grep -q PERFECTION_TESTS_PASSED= /tmp/vct-perfection.log
 mkdir -p work/server
-javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
+javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/PocketGeometry.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
 java -cp work/server com.ahmednasr.velvetcuetour.WorldAccountTests | tee /tmp/vct-account-test.log
 WORLD_DATA="$RUNNER_TEMP/world-test-data" PORT=18080 java -cp work/server com.ahmednasr.velvetcuetour.WorldServer > /tmp/vct-server.log 2>&1 &
 SERVER_PID=$!
@@ -42,10 +44,10 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 APP_ID=com.ahmednasr.cuetour.elite
 MANIFEST=app/src/main/AndroidManifest.xml
-APK_NAME=POOL-IMPERIAL-5.6.1.apk
+APK_NAME=POOL-IMPERIAL-6.0.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  APP_ID=com.ahmednasr.poolimperial.rounded
-  APK_NAME=POOL-IMPERIAL-5.6.1-INDEPENDENT.apk
+  APP_ID=com.ahmednasr.poolimperial.perfection
+  APK_NAME=POOL-IMPERIAL-6.0.0-INDEPENDENT.apk
   MANIFEST=work/parallel-manifest.xml
   sed "s/package=\"com.ahmednasr.cuetour.elite\"/package=\"$APP_ID\"/" app/src/main/AndroidManifest.xml > "$MANIFEST"
 fi
@@ -101,7 +103,7 @@ printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee 
 grep -Fq "package: name='$APP_ID'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='561'" /tmp/vct-manifest.log
+grep -q "versionCode='600'" /tmp/vct-manifest.log
 grep -Fq "application-label:'POOL IMPERIAL'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 if grep -q "android.permission.INTERNET" /tmp/vct-manifest.log; then echo "Offline build unexpectedly requests Internet"; exit 1; fi
