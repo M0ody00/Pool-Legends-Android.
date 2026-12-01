@@ -28,6 +28,7 @@ final class ImportedEquipment {
  Bitmap bitmap(String path){String key=PREFIX+path;Bitmap b=assets.images.get(key);if(b!=null)return b;try{byte[] data=raw(path,8*1024*1024);BitmapFactory.Options opt=new BitmapFactory.Options();opt.inScaled=false;opt.inPreferredConfig=Bitmap.Config.ARGB_8888;b=BitmapFactory.decodeByteArray(data,0,data.length,opt);if(b!=null)assets.images.put(key,b);return b;}catch(IOException ex){return null;}}
  String cueCollection(int i){return cues.get(i).optString("collection","imported");}
  String tableCollection(int i){return tables.get(i).optString("collection","imported");}
+ String ratingSource(int i){return cues.get(i).optString("rating_source","pack-supplied");}
  String cueName(int i){return cues.get(i).optString("name");}
  int rating(int i,int stat){return cues.get(i).optInt(new String[]{"power","aim","spin","time"}[stat]);}
  Bitmap cue(int i){return bitmap(cues.get(i).optString("image"));}
