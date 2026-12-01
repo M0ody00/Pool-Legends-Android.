@@ -1,4 +1,4 @@
-name: POOL IMPERIAL 5.6.0 Unified equipment and gameplay audit
+name: POOL IMPERIAL 5.6.1 Rounded tables and embedded equipment
 on:
   push:
     branches: [ultimate-visual-v50]
@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
+      IMPERIAL_TEST_FIXTURE: '1'
       IMPERIAL_PARALLEL_INSTALL: ${{ contains(github.event.head_commit.message, '[parallel-test]') && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
@@ -34,6 +35,19 @@ jobs:
           python3 tests/test_imperial_import.py
       - name: Install Android SDK tools
         run: bash tools/setup_android_sdk.sh
+      - name: Stage official SDK packaging tools for private local finalization
+        run: |
+          mkdir -p packaging-tools
+          BT="$ANDROID_HOME/build-tools/35.0.1"
+          cp "$BT/lib/apksigner.jar" "$BT/zipalign" packaging-tools/
+          if [[ -d "$BT/lib64" ]]; then cp -a "$BT/lib64" packaging-tools/; fi
+          (cd packaging-tools && sha256sum apksigner.jar zipalign > SHA256SUMS)
+      - name: Upload packaging tools (no keys or artwork)
+        uses: actions/upload-artifact@v7
+        with:
+          name: official-android-packaging-tools-35.0.1
+          path: packaging-tools/
+          retention-days: 1
       - name: Cache verified reference archive
         if: github.event.repository.private
         uses: actions/cache@v5
@@ -105,11 +119,11 @@ jobs:
           path: diagnostics/
           if-no-files-found: ignore
           retention-days: 3
-      - name: Upload release artifact for explicitly approved one-day test
+      - name: Upload synthetic test APK for private finalization (not release)
         if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.6.0-INDEPENDENT-TEST' || 'POOL-IMPERIAL-5.6.0' }}
+          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-5.6.1-SYNTHETIC-FIXTURE' || 'POOL-IMPERIAL-5.6.1-SYNTHETIC-FIXTURE' }}
           path: build/
           if-no-files-found: error
           retention-days: 1
