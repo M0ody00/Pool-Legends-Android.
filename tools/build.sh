@@ -14,7 +14,7 @@ if [[ -f work/reference.apk ]] && ! printf '%s\n' '9deef520defe2acb360fe33f89aab
   exit 1
 fi
 python3 tools/pack_assets.py
-javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java tests/ModEngineTests.java app/src/main/java/com/ahmednasr/velvetcuetour/PrecisionAim.java app/src/main/java/com/ahmednasr/velvetcuetour/ImperialModes.java app/src/main/java/com/ahmednasr/velvetcuetour/EquipmentSpec.java
+javac -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java tests/ModEngineTests.java app/src/main/java/com/ahmednasr/velvetcuetour/PrecisionAim.java app/src/main/java/com/ahmednasr/velvetcuetour/ImperialModes.java app/src/main/java/com/ahmednasr/velvetcuetour/EquipmentSpec.java app/src/main/java/com/ahmednasr/velvetcuetour/LaserPath.java tests/LaserPathTests.java tests/GameLogicAuditTests.java
 java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee /tmp/vct-engine.log
 grep -q ENGINE_TESTS_PASSED=1057 /tmp/vct-engine.log
 java -cp work/tests com.ahmednasr.velvetcuetour.PrecisionAim | tee /tmp/vct-aim.log
@@ -27,6 +27,10 @@ java -cp work/tests com.ahmednasr.velvetcuetour.ModRules | tee /tmp/vct-mods.log
 grep -q MOD_RULE_TESTS_PASSED=104 /tmp/vct-mods.log
 java -cp work/tests com.ahmednasr.velvetcuetour.ModEngineTests | tee /tmp/vct-modengine.log
 grep -q MOD_ENGINE_TESTS_PASSED=33 /tmp/vct-modengine.log
+java -cp work/tests com.ahmednasr.velvetcuetour.LaserPathTests | tee /tmp/vct-laser.log
+grep -q LASER_PATH_TESTS_PASSED /tmp/vct-laser.log
+java -cp work/tests com.ahmednasr.velvetcuetour.GameLogicAuditTests | tee /tmp/vct-audit.log
+grep -q GAME_LOGIC_AUDIT_TESTS_PASSED /tmp/vct-audit.log
 mkdir -p work/server
 javac -d work/server app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/MatchState.java server/WorldServer.java server/WorldAccounts.java tests/WorldAccountTests.java
 java -cp work/server com.ahmednasr.velvetcuetour.WorldAccountTests | tee /tmp/vct-account-test.log
@@ -38,10 +42,10 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 APP_ID=com.ahmednasr.cuetour.elite
 MANIFEST=app/src/main/AndroidManifest.xml
-APK_NAME=POOL-IMPERIAL-5.5.0.apk
+APK_NAME=POOL-IMPERIAL-5.6.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  APP_ID=com.ahmednasr.poolimperial.equipment
-  APK_NAME=POOL-IMPERIAL-5.5.0-INDEPENDENT.apk
+  APP_ID=com.ahmednasr.poolimperial.unified
+  APK_NAME=POOL-IMPERIAL-5.6.0-INDEPENDENT.apk
   MANIFEST=work/parallel-manifest.xml
   sed "s/package=\"com.ahmednasr.cuetour.elite\"/package=\"$APP_ID\"/" app/src/main/AndroidManifest.xml > "$MANIFEST"
 fi
@@ -52,6 +56,11 @@ jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
 python3 tools/embed_assets.py work/unsigned.apk work/app-assets/classic-assets.zip
+if [[ -n "${IMPERIAL_IMPORT_PACK:-}" ]]; then
+  # Local or private authorized builder only. Never publish a supplemental pack from a public CI job.
+  if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then echo "Supplemental import must be built locally" >&2; exit 1; fi
+  python3 tools/imperial_import.py embed work/unsigned.apk "$IMPERIAL_IMPORT_PACK"
+fi
 "$BT/zipalign" -f 4 work/unsigned.apk work/aligned.apk
 KS="$RUNNER_TEMP/imperial-signing.jks"; STORE=android; ALIAS=velvettest; KEY=android
 SIGNING_MODE=TEST_ONLY
@@ -89,7 +98,7 @@ printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee 
 grep -Fq "package: name='$APP_ID'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='550'" /tmp/vct-manifest.log
+grep -q "versionCode='560'" /tmp/vct-manifest.log
 grep -Fq "application-label:'POOL IMPERIAL'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 if grep -q "android.permission.INTERNET" /tmp/vct-manifest.log; then echo "Offline build unexpectedly requests Internet"; exit 1; fi
@@ -106,7 +115,9 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  m=json.loads(z.read("assets/asset-manifest.json"))
  assert m["count"]==1960 and m["source_sha256"]=="9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193"
  assert all(hashlib.sha256(z.read(k)).hexdigest()==h for k,h in m["entries"].items())
- assert len([k for k in n if k.startswith("assets/")])==1961
+ assert len([k for k in n if k.startswith("assets/") and not k.startswith("assets/imperial-import/")])==1961
+ if "assets/imperial-import/catalog.json" in n:
+  im=json.loads(z.read("assets/imperial-import/catalog.json")); assert all(hashlib.sha256(z.read("assets/imperial-import/"+k)).hexdigest()==h for k,h in im["hashes"].items())
  assert all(z.getinfo(k).compress_type==zipfile.ZIP_STORED for k in m["entries"] if k.endswith(".mp3"))
  print("ARCHITECTURE_INDEPENDENT_STANDALONE_APK")
 PY

@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Bound every ADB request: an unresponsive emulator must fail with diagnostics, not consume the whole job.
+adb() { timeout --kill-after=5s 25s adb "$@"; }
+trap 'echo "SMOKE_FAILED line=$LINENO command=$BASH_COMMAND" >&2' ERR
 PKG=com.ahmednasr.cuetour.elite
-APK=build/POOL-IMPERIAL-5.5.0.apk
+APK=build/POOL-IMPERIAL-5.6.0.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  PKG=com.ahmednasr.poolimperial.equipment
-  APK=build/POOL-IMPERIAL-5.5.0-INDEPENDENT.apk
+  PKG=com.ahmednasr.poolimperial.unified
+  APK=build/POOL-IMPERIAL-5.6.0-INDEPENDENT.apk
 fi
 mkdir -p diagnostics
-adb wait-for-device
+timeout --kill-after=5s 60s adb wait-for-device
 adb shell input keyevent 82
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell am force-stop "$PKG"
-adb install -r "$APK"
+timeout --kill-after=5s 90s adb install -r "$APK"
 adb logcat -c
-adb logcat -v threadtime -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I > diagnostics/runtime.log &
+command adb logcat -v threadtime > diagnostics/runtime.log &
 LOG_PID=$!
 cleanup() {
   status=$?
   trap - EXIT
-  kill "$LOG_PID" 2>/dev/null || true
+  kill -KILL "$LOG_PID" 2>/dev/null || true
   wait "$LOG_PID" 2>/dev/null || true
   if (( status != 0 )); then
     adb logcat -b crash -d || true
@@ -32,24 +35,25 @@ adb shell am start -W -n "$PKG/com.ahmednasr.velvetcuetour.MainActivity" | tee d
 grep -F 'Status: ok' diagnostics/launch.log
 
 wait_log() {
-  for _ in $(seq 1 60); do
-    if adb logcat -b crash -d | grep -F "Process: $PKG" >/dev/null; then
-      echo "Application crashed while waiting for $1" >&2
+  echo "WAIT $1"
+  local latest deadline=$((SECONDS+95))
+  while (( SECONDS < deadline )); do
+    if grep -F "Process: $PKG" diagnostics/runtime.log | grep -F AndroidRuntime >/dev/null || grep -F 'COMPAT_LAUNCH_FAILURE' diagnostics/runtime.log >/dev/null; then
+      echo "Application failed while waiting for $1" >&2
       return 1
     fi
     if [[ "$1" == 'SCREEN_RENDERED '* ]]; then
-      latest=$(adb logcat -d -s CLASSIC:I | grep -F 'SCREEN_RENDERED ' | tail -1 || true)
-      if [[ "$latest" == *"$1" ]]; then return 0; fi
-    elif adb logcat -d | grep -F "$1" >/dev/null; then return 0; fi
+      latest=$(grep -F 'SCREEN_RENDERED ' diagnostics/runtime.log | tail -1 || true)
+      if [[ "$latest" == *"$1" ]]; then echo "PASS $1"; return 0; fi
+    elif grep -F "$1" diagnostics/runtime.log >/dev/null; then echo "PASS $1"; return 0; fi
     sleep 1
   done
-  adb logcat -d -s CLASSIC:V VCT:V VISUAL:V CHAMPION:V AndroidRuntime:E ActivityTaskManager:I
   echo "Missing runtime log: $1" >&2
   return 1
 }
 tap() {
   local viewport coords
-  viewport=$(adb logcat -d -s VCT:I | grep 'VCT_VIEWPORT ' | tail -1)
+  viewport=$(grep 'VCT_VIEWPORT ' diagnostics/runtime.log | tail -1)
   coords=$(python3 - "$viewport" "$1" "$2" "$3" <<'PY'
 import sys
 x,y,w,h=map(int,sys.argv[1].split('VCT_VIEWPORT ')[-1].split()[:4])
@@ -66,6 +70,7 @@ yy=y+(h-720*scale)/2+b*scale
 print(round(xx),round(yy))
 PY
 )
+  echo "TAP $* -> $coords"
   adb shell input tap $coords
 }
 wait_log 'POOL_SPLASH_START'
@@ -97,7 +102,11 @@ tap menu 1000 628
 wait_log 'CUE_SELECTED '
 wait_log 'SCREEN_RENDERED 2'
 # Verify original permanent cue filter, inspect and equip first new cue.
-tap menu 1130 115
+tap menu 1000 115
+wait_log 'CUE_COLLECTION 5 count=0'
+adb exec-out screencap -p > build/miniclip-cues-empty-preview.png
+tap menu 820 115
+wait_log 'CUE_COLLECTION 4 count=24'
 sleep 1
 adb exec-out screencap -p > build/imperial-cues-preview.png
 tap menu 400 248
@@ -114,6 +123,17 @@ adb exec-out screencap -p > build/worlds-preview.png
 tap menu 1050 360
 wait_log 'SCREEN_RENDERED 28'
 adb exec-out screencap -p > build/mod-lab-preview.png
+tap menu 480 270
+wait_log 'MOD_RULES 1'
+wait_log 'SCREEN_RENDERED 29'
+tap menu 1040 640
+wait_log 'MOD_STARTED 1'
+wait_log 'SCREEN_RENDERED 3'
+sleep 2
+adb exec-out screencap -p > build/red-laser-preview.png
+tap game 53 41
+tap menu 640 413
+wait_log 'SCREEN_RENDERED 28'
 tap menu 185 270
 wait_log 'MOD_RULES 0'
 wait_log 'SCREEN_RENDERED 29'
@@ -172,6 +192,11 @@ wait_log 'SCREEN_RENDERED 17'
 tap menu 175 220
 wait_log 'SCREEN_RENDERED 34'
 adb exec-out screencap -p > build/permanent-tables-preview.png
+tap menu 800 95
+wait_log 'TABLE_COLLECTION 2 count=0'
+adb exec-out screencap -p > build/miniclip-tables-empty-preview.png
+tap menu 490 95
+wait_log 'TABLE_COLLECTION 1 count=12'
 tap menu 640 650
 tap menu 630 205
 wait_log 'PERMANENT_TABLE 7'
@@ -181,6 +206,20 @@ tap menu 1100 45
 wait_log 'SCREEN_RENDERED 25'
 tap menu 630 205
 wait_log 'TABLE_THEME 1'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 9'
+tap menu 225 555
+wait_log 'SCREEN_RENDERED 17'
+tap menu 175 220
+wait_log 'SCREEN_RENDERED 34'
+tap menu 800 95
+wait_log 'TABLE_COLLECTION 2 count=0'
+tap menu 490 95
+wait_log 'TABLE_COLLECTION 1 count=12'
+tap menu 630 205
+wait_log 'PERMANENT_TABLE 1'
+tap menu 80 45
+wait_log 'SCREEN_RENDERED 17'
 tap menu 80 45
 wait_log 'SCREEN_RENDERED 9'
 tap menu 630 555
@@ -207,6 +246,7 @@ sleep 1
 adb exec-out screencap -p > build/club-selection-preview.png
 tap menu 640 688
 wait_log 'SCREEN_RENDERED 3'
+wait_log 'PERMANENT_TABLE_RENDERED 1'
 tap right 46 561
 wait_log 'AIM_SENSITIVITY 0'
 tap right 46 198
@@ -214,7 +254,7 @@ wait_log 'AIM_SENSITIVITY 100'
 tap game 600 380
 wait_log 'DIRECT_AIM'
 # Verify dragging the sensitivity wheel moves the aiming angle, not merely the label.
-viewport=$(adb logcat -d -s VCT:I | grep 'VCT_VIEWPORT ' | tail -1)
+viewport=$(grep 'VCT_VIEWPORT ' diagnostics/runtime.log | tail -1)
 coords=$(python3 - "$viewport" <<'PY'
 import sys
 x,y,w,h=map(int,sys.argv[1].split('VCT_VIEWPORT ')[-1].split()[:4]);s=min(w/1280,h/720)
