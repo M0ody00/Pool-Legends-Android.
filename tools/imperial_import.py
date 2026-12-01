@@ -119,7 +119,9 @@ def prepare(source,approval):
         if kind not in ("cue","table") or not re.fullmatch(r"[a-z0-9_-]{1,64}",key) or key in ids or not isinstance(name,str) or not 1<=len(name)<=64: raise ValueError("Invalid item ID/name/kind")
         if EVENT.search(key+" "+name): continue
         ids.add(key)
-        rec={"id":key,"name":name}
+        collection=item.get("collection","imported")
+        if collection not in ("miniclip","imported"): raise ValueError("Unknown collection")
+        rec={"id":key,"name":name,"collection":collection}
         if kind=="cue":
             data=normalize(crop_asset(source,item["image"]),"cue"); h=sha(data)
             if h in hashes: continue
@@ -156,6 +158,7 @@ def embed(apk,bundle):
                 key=item["id"]
                 if not re.fullmatch(r"[a-z0-9_-]{1,64}",key) or key in ids or EVENT.search(key+" "+item["name"]): raise ValueError("Invalid catalog ID")
                 ids.add(key)
+                if item.get("collection","imported") not in ("miniclip","imported"): raise ValueError("Unknown collection")
                 if kind=="cue":
                     for k in ("power","aim","spin"): bounded(item[k],0,100)
                     bounded(item["time"],15,40)
