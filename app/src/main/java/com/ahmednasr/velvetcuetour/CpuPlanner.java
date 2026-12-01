@@ -12,8 +12,8 @@ final class CpuPlanner {
   Coach.Plan p=Coach.plan(state);if(p==null)return base;
   double[][] options={base,{p.angle,p.power},{p.angle,Math.min(1,p.power*1.22)},{p.angle,Math.max(.12,p.power*.80)}};
   double best=-Double.MAX_VALUE;double[] result=base;
-  for(double[] x:options){Engine e=copy(state);int player=e.player,before=e.pottedCount(player);if(!e.shoot(x[0],x[1],0,0))continue;
-   for(int i=0;i<1800&&e.moving;i++)e.step(Engine.STEP);
+  for(double[] x:options){if(Thread.currentThread().isInterrupted())return base;Engine e=copy(state);int player=e.player,before=e.pottedCount(player);if(!e.shoot(x[0],x[1],0,0))continue;
+   for(int i=0;i<1800&&e.moving;i++){if((i&63)==0&&Thread.currentThread().isInterrupted())return base;e.step(Engine.STEP);}
    double score=(e.pottedCount(player)-before)*140+(e.scratch?-350:0)+(e.winner==player?2000:e.winner==1-player?-2000:0)+(e.player==player?40:0);
    if(!e.moving&&e.winner<0&&e.player==player){Coach.Plan next=Coach.plan(e);if(next!=null)score+=Math.max(0,next.score)*.08;}
    if(e.moving)score-=70;if(score>best){best=score;result=x;}
