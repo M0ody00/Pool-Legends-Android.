@@ -16,6 +16,7 @@ This optional offline build-time workflow extends the 293 built-in cues and 12 p
       "id": "example_cue",
       "name": "Example Cue",
       "kind": "cue",
+      "collection": "imported",
       "permanent": true,
       "image": {"file": "base.apk!assets/cue.png", "sha256": "actual SHA256", "rotate": 0},
       "power": 80, "aim": 80, "spin": 80, "time": 30
@@ -24,6 +25,7 @@ This optional offline build-time workflow extends the 293 built-in cues and 12 p
       "id": "example_table",
       "name": "Example Table",
       "kind": "table",
+      "collection": "imported",
       "permanent": true,
       "felt": "#336633",
       "rail": "#997744",
@@ -43,3 +45,6 @@ For atlas frames specify `file` as the atlas PNG, `sha256` for that PNG, plus `a
 The approval manifest must contain verified values; the example is illustrative, not competitor statistics. Do not reorder or remove previously released imported IDs: append new items at the end to preserve numeric save references. Duplicate normalized cue images and duplicate table texture/color combinations are removed within the new pack; existing catalog equivalence and event status must still be reviewed manually. Use a fresh output ZIP path for every pack. No external files are required to run the default game.
 
 Tests: `python3 tests/test_imperial_import.py` (synthetic fixtures).
+
+## Collection tagging
+Set `collection` to `miniclip` only when documented provenance and authorization confirm Miniclip origin. Otherwise use `imported`. The dedicated Miniclip tab intentionally remains empty until an approved pack includes equipment from that source. Classic, Imperial, Miniclip and other imports remain separately filterable. The source tag is supplied by the pack preparer; it is not independent verification of provenance or rights.
