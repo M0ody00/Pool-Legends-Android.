@@ -48,3 +48,6 @@ Tests: `python3 tests/test_imperial_import.py` (synthetic fixtures).
 
 ## Collection tagging
 Set `collection` to `miniclip` only when documented provenance and authorization confirm Miniclip origin. Otherwise use `imported`. The dedicated Miniclip tab intentionally remains empty until an approved pack includes equipment from that source. Classic, Imperial, Miniclip and other imports remain separately filterable. The source tag is supplied by the pack preparer; it is not independent verification of provenance or rights.
+
+## Local installation from 5.6.0
+On a normal build, open Worlds → Imperial Modes → Creative Studio → Table Designer → Import ZIP and select the normalized private pack. The pack is validated and copied into app-private storage, with no internet permission. Existing imported IDs must remain in the same order when extending a pack. Built-in items are unchanged. The supplied source's original artwork can be used when authorized; missing artwork and ratings are not recovered automatically. `rating_source` can identify local balancing instead of verified source values.
