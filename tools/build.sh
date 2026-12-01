@@ -42,10 +42,10 @@ kill "$SERVER_PID"; wait "$SERVER_PID" || true; trap - EXIT
 "$BT/aapt2" compile --dir app/src/main/res -o work/res.zip
 APP_ID=com.ahmednasr.cuetour.elite
 MANIFEST=app/src/main/AndroidManifest.xml
-APK_NAME=POOL-IMPERIAL-5.6.0.apk
+APK_NAME=POOL-IMPERIAL-5.6.1.apk
 if [[ "${IMPERIAL_PARALLEL_INSTALL:-0}" == "1" ]]; then
-  APP_ID=com.ahmednasr.poolimperial.unified
-  APK_NAME=POOL-IMPERIAL-5.6.0-INDEPENDENT.apk
+  APP_ID=com.ahmednasr.poolimperial.rounded
+  APK_NAME=POOL-IMPERIAL-5.6.1-INDEPENDENT.apk
   MANIFEST=work/parallel-manifest.xml
   sed "s/package=\"com.ahmednasr.cuetour.elite\"/package=\"$APP_ID\"/" app/src/main/AndroidManifest.xml > "$MANIFEST"
 fi
@@ -56,7 +56,10 @@ jar cf work/classes.jar -C work/classes .
 "$BT/d8" --lib "$JAR" --min-api 23 --output work/dex work/classes.jar
 (cd work/dex && zip -q -j ../unsigned.apk classes.dex)
 python3 tools/embed_assets.py work/unsigned.apk work/app-assets/classic-assets.zip
-if [[ -n "${IMPERIAL_IMPORT_PACK:-}" ]]; then
+if [[ "${IMPERIAL_TEST_FIXTURE:-0}" == "1" ]]; then
+  python3 tests/make_equipment_fixture.py work/synthetic-equipment.zip
+  python3 tools/imperial_import.py embed work/unsigned.apk work/synthetic-equipment.zip
+elif [[ -n "${IMPERIAL_IMPORT_PACK:-}" ]]; then
   # Local or private authorized builder only. Never publish a supplemental pack from a public CI job.
   if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then echo "Supplemental import must be built locally" >&2; exit 1; fi
   python3 tools/imperial_import.py embed work/unsigned.apk "$IMPERIAL_IMPORT_PACK"
@@ -98,7 +101,7 @@ printf "SIGNING_MODE=%s\nCERT_SHA256=%s\n" "$SIGNING_MODE" "$CERT_SHA256" | tee 
 grep -Fq "package: name='$APP_ID'" /tmp/vct-manifest.log
 grep -q "^sdkVersion:'23'" /tmp/vct-manifest.log
 grep -q "^targetSdkVersion:'30'" /tmp/vct-manifest.log
-grep -q "versionCode='560'" /tmp/vct-manifest.log
+grep -q "versionCode='561'" /tmp/vct-manifest.log
 grep -Fq "application-label:'POOL IMPERIAL'" /tmp/vct-manifest.log
 grep -q "^launchable-activity:" /tmp/vct-manifest.log
 if grep -q "android.permission.INTERNET" /tmp/vct-manifest.log; then echo "Offline build unexpectedly requests Internet"; exit 1; fi
