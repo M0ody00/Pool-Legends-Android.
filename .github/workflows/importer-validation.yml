@@ -49,6 +49,6 @@ jobs:
         run: |
           mkdir -p work/logic
           B=app/src/main/java/com/ahmednasr/velvetcuetour
-          javac -Xlint:all -d work/logic "$B/Engine.java" "$B/ModRules.java" "$B/LaserPath.java" tests/LaserPathTests.java tests/GameLogicAuditTests.java
+          javac -Xlint:all -d work/logic "$B/Engine.java" "$B/PocketGeometry.java" "$B/ModRules.java" "$B/LaserPath.java" tests/LaserPathTests.java tests/GameLogicAuditTests.java
           java -cp work/logic com.ahmednasr.velvetcuetour.LaserPathTests
           java -cp work/logic com.ahmednasr.velvetcuetour.GameLogicAuditTests
