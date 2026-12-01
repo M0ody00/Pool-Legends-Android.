@@ -30,7 +30,7 @@ jobs:
           bash -n tools/build.sh
           bash -n tools/setup_android_sdk.sh
           bash -n tests/visual_smoke.sh
-          javac -encoding UTF-8 -Xlint:all -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java 2>&1 | tee diagnostics/engine-compile.log
+          javac -encoding UTF-8 -Xlint:all -d work/tests app/src/main/java/com/ahmednasr/velvetcuetour/Engine.java app/src/main/java/com/ahmednasr/velvetcuetour/PocketGeometry.java app/src/main/java/com/ahmednasr/velvetcuetour/ModRules.java app/src/main/java/com/ahmednasr/velvetcuetour/Coach.java tests/EngineTests.java 2>&1 | tee diagnostics/engine-compile.log
           java -cp work/tests com.ahmednasr.velvetcuetour.EngineTests | tee diagnostics/engine-tests.log
           grep -q ENGINE_TESTS_PASSED=1057 diagnostics/engine-tests.log
       - name: Set up SDK
