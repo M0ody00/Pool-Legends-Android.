@@ -254,7 +254,7 @@ change_state 80 45 VCT_SCREEN 4 0
 # Real network integration: Android client connects over ADB reverse to a disposable server.
 # No production endpoint, user account, or external network is involved.
 mkdir -p work/ui-server
-javac -d work/ui-server app/src/main/java/com/ahmednasr/velvetcuetour/{Engine,MatchState}.java server/{WorldServer,WorldAccounts}.java
+javac -d work/ui-server app/src/main/java/com/ahmednasr/velvetcuetour/{Engine,PocketGeometry,ModRules,MatchState}.java server/{WorldServer,WorldAccounts}.java
 WORLD_DATA="$(mktemp -d)" PORT=18081 java -cp work/ui-server com.ahmednasr.velvetcuetour.WorldServer >/tmp/vct-world-ui-server.log 2>&1 &
 WORLD_PID=$!
 adb reverse tcp:18081 tcp:18081

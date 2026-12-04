@@ -1,0 +1,129 @@
+name: POOL IMPERIAL 6.0.0 Ultimate Perfection Edition
+on:
+  push:
+    branches: [ultimate-visual-v50]
+  workflow_dispatch:
+    inputs:
+      production:
+        description: 'Require the permanent owner signing key'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: visual-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMPERIAL_TEST_FIXTURE: '1'
+      IMPERIAL_PARALLEL_INSTALL: ${{ contains(github.event.head_commit.message, '[parallel-test]') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate scripts before build
+        run: |
+          for script in tools/build.sh tools/setup_android_sdk.sh tests/visual_smoke.sh tests/modern_compat.sh; do bash -n "$script"; done
+          python3 -m py_compile tools/pack_assets.py tools/embed_assets.py tools/imperial_import.py tests/test_world_server.py tests/test_imperial_import.py
+          python3 -m pip install Pillow==12.0.0
+          python3 tests/test_imperial_import.py
+      - name: Install Android SDK tools
+        run: bash tools/setup_android_sdk.sh
+      - name: Stage official SDK packaging tools for private local finalization
+        run: |
+          mkdir -p packaging-tools
+          BT="$ANDROID_HOME/build-tools/35.0.1"
+          cp "$BT/lib/apksigner.jar" "$BT/zipalign" packaging-tools/
+          if [[ -d "$BT/lib64" ]]; then cp -a "$BT/lib64" packaging-tools/; fi
+          (cd packaging-tools && sha256sum apksigner.jar zipalign > SHA256SUMS)
+      - name: Upload packaging tools (no keys or artwork)
+        uses: actions/upload-artifact@v7
+        with:
+          name: official-android-packaging-tools-35.0.1
+          path: packaging-tools/
+          retention-days: 1
+      - name: Cache verified reference archive
+        if: github.event.repository.private
+        uses: actions/cache@v5
+        with:
+          path: work/reference.apk
+          key: reference-apk-9deef520defe2acb360fe33f89aabf56a38f22b61c776d103c4a11047307e193
+      - name: Build and run existing engine, server, signing and asset gates
+        env:
+          OWNER_KEYSTORE_BASE64: ${{ secrets.OWNER_KEYSTORE_BASE64 }}
+          OWNER_STORE_PASSWORD: ${{ secrets.OWNER_STORE_PASSWORD }}
+          OWNER_KEY_ALIAS: ${{ secrets.OWNER_KEY_ALIAS }}
+          OWNER_KEY_PASSWORD: ${{ secrets.OWNER_KEY_PASSWORD }}
+          OWNER_CERT_SHA256: ${{ secrets.OWNER_CERT_SHA256 }}
+          REQUIRE_OWNER_SIGNING: ${{ (inputs.production || contains(github.event.head_commit.message, '[production]')) && '1' || '0' }}
+        run: |
+          mkdir -p diagnostics
+          set -o pipefail
+          bash tools/build.sh 2>&1 | tee diagnostics/build.log
+      - name: Enable emulator acceleration
+        run: |
+          adb start-server
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android launch smoke test
+        timeout-minutes: 9
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 30
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/visual_smoke.sh 2>&1 | tee diagnostics/smoke.log'
+      - name: Android 14 API 34 modern compatibility
+        timeout-minutes: 7
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-34.log'
+      - name: Android 15 API 35 modern compatibility
+        timeout-minutes: 7
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-35.log'
+      - name: Android 16 API 36 modern compatibility
+        timeout-minutes: 7
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: bash -o pipefail -c 'bash tests/modern_compat.sh 2>&1 | tee diagnostics/modern-36.log'
+      - name: Save diagnostic logs even on failure
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: diagnostics/
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Upload synthetic test APK for private finalization (not release)
+        if: success() && (github.event.repository.private || (github.event_name == 'push' && contains(github.event.head_commit.message, '[apk-once]')))
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ contains(github.event.head_commit.message, '[parallel-test]') && 'POOL-IMPERIAL-6.0.0-SYNTHETIC-FIXTURE' || 'POOL-IMPERIAL-6.0.0-SYNTHETIC-FIXTURE' }}
+          path: build/
+          if-no-files-found: error
+          retention-days: 1
