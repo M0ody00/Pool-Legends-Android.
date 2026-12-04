@@ -25,6 +25,11 @@ def quoted(s):
 def normalize(name):
     pkg="com.ahmednasr.poollegends.classic"
     return pkg+name if name.startswith(".") else (pkg+"."+name if "." not in name else name)
+package = quoted(attr(next(n for n in elements if n["tag"] == "manifest"), "package"))
+providers = {quoted(attr(n, "name")): quoted(attr(n, "authorities")) for n in elements if n["tag"] == "provider"}
+assert providers["androidx.core.content.FileProvider"] == package + ".fileprovider", providers
+assert providers["androidx.startup.InitializationProvider"] == package + ".androidx-startup", providers
+assert len(set(providers.values())) == len(providers), providers
 activities={normalize(quoted(attr(n,"name"))) for n in elements if n["tag"]=="activity"}
 for node in elements:
     if node["tag"] not in ("activity","activity-alias"): continue
